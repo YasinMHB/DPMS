@@ -1,0 +1,29 @@
+# Shared library
+
+**Purpose:** Small infrastructure helpers shared across future business modules.
+
+**Files:** `prisma.ts` creates one lazy Prisma client and disconnects it safely. `references.ts` allocates unique human references atomically using ReferenceCounter. `certificates.ts` computes effective expiry/status without writing a stale EXPIRED flag.
+
+**Workflow:** A service obtains `getPrisma()`, opens a transaction, allocates a reference and inserts its record/history together. Certificate projections compute status on read. App shutdown disconnects the shared client.
+
+**Database relationships:** ReferenceCounter has a unique `(prefix, year)` pair. Certificate points to Organization, RegistrationApplication and issuing User. The helper does not enforce issuance eligibility; that belongs in the future certificate service transaction.
+
+**Frontend:** References identify complaints, applications and invoices in trackers. Certificate status serves public verification and organization/admin detail screens. Direct selected-certificate navigation uses UUID or public number.
+
+**Example/use:** Once a database is configured, a future service can use:
+
+```ts
+await getPrisma().$transaction(async tx => {
+  const reference = await nextReference(tx, "CMP");
+  return tx.complaint.create({
+    data: { reference, citizenId: authenticatedUser.id,
+      channels: [], personalDataCategories: [], impactTypes: [], requestedActions: [] },
+  });
+});
+```
+
+This example assumes authenticated ownership and draft validation have already run. A certificate with ACTIVE state and expiry `2025-01-01` displays EXPIRED today; a SUSPENDED one stays SUSPENDED.
+
+**Future integration:** Add shared code only when multiple modules need it. Storage, publication and permission helpers need their own tests and documentation when implemented.
+
+**How to modify:** Run `bun test` after changing certificate boundary rules. Keep reference allocation inside the creation transaction; never replace it with record counts.

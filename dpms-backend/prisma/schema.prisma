@@ -1,0 +1,1342 @@
+// Reviewed catalogue lives in scripts/build-schema.ts. See docs/model-reference.md.
+generator client {
+  provider = "prisma-client"
+  output = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum AccountStatus {
+  ACTIVE
+  PENDING_VERIFICATION
+  LOCKED
+  DISABLED
+}
+
+enum OrganizationStatus {
+  PENDING_APPROVAL
+  REGISTERED
+  RETURNED
+  REJECTED
+  SUSPENDED
+}
+
+enum MembershipStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  REVOKED
+  EXPIRED
+}
+
+enum ApplicationKind {
+  INITIAL
+  RENEWAL
+}
+
+enum ApplicationStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  MORE_INFO_REQUIRED
+  RETURNED
+  APPROVED
+  REJECTED
+  PENDING_FEE
+  ISSUED
+}
+
+enum CertificateStatus {
+  ACTIVE
+  SUSPENDED
+  REVOKED
+}
+
+enum ComplaintStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  AWAITING_INFORMATION
+  INVESTIGATING
+  RESOLVED
+  OUTCOME_COMMUNICATED
+  CLOSED
+  REJECTED
+}
+
+enum ComplianceStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  CHANGES_REQUIRED
+  APPROVED
+}
+
+enum BreachReportStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_ASSESSMENT
+  FOLLOW_UP_REQUIRED
+  CLOSED
+}
+
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+  PARTIALLY_PAID
+  PAID
+  OVERDUE
+  VOID
+}
+
+enum PaymentStatus {
+  PENDING
+  PROCESSING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+}
+
+enum RequestStatus {
+  DRAFT
+  SENT
+  RESPONDED
+  CLOSED
+  CANCELLED
+}
+
+enum CorrectiveActionStatus {
+  OPEN
+  IN_PROGRESS
+  EVIDENCE_SUBMITTED
+  VERIFIED
+  CLOSED
+}
+
+enum PublicationStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum ContactStatus {
+  NEW
+  ASSIGNED
+  RESPONDED
+  CLOSED
+}
+
+enum DeliveryStatus {
+  QUEUED
+  SENT
+  DELIVERED
+  FAILED
+}
+
+enum Channel {
+  IN_APP
+  EMAIL
+  SMS
+  PHONE
+}
+
+enum QuestionType {
+  YES_NO
+  SINGLE_CHOICE
+  MULTIPLE_CHOICE
+  SHORT_TEXT
+  NUMBER
+  LONG_TEXT
+  FILE
+}
+
+enum DataProtectionRole {
+  CONTROLLER
+  PROCESSOR
+  BOTH
+}
+
+enum NotificationType {
+  REGISTRATION
+  CERTIFICATE
+  COMPLAINT
+  COMPLIANCE
+  BREACH
+  PAYMENT
+  REQUEST
+  ACCOUNT
+  GENERAL
+}
+
+/// One account shared across portals; no plain-text password
+model User {
+  id String @id
+  name String
+  email String @unique
+  emailVerified Boolean @default(false)
+  image String?
+  phoneNumber String? @unique
+  phoneNumberVerified Boolean @default(false)
+  location String?
+  department String?
+  status AccountStatus @default(ACTIVE)
+  twoFactorEnabled Boolean @default(false)
+  deletedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  session_user Session[] @relation("Session_user")
+  account_user Account[] @relation("Account_user")
+  twoFactor_user TwoFactor? @relation("TwoFactor_user")
+  userRole_user UserRole[] @relation("UserRole_user")
+  organizationContact_user OrganizationContact[] @relation("OrganizationContact_user")
+  organizationMembership_user OrganizationMembership[] @relation("OrganizationMembership_user")
+  organizationInvitation_invitedBy OrganizationInvitation[] @relation("OrganizationInvitation_invitedBy")
+  registrationApplication_submittedBy RegistrationApplication[] @relation("RegistrationApplication_submittedBy")
+  registrationApplication_reviewer RegistrationApplication[] @relation("RegistrationApplication_reviewer")
+  registrationApplicationVersion_submittedBy RegistrationApplicationVersion[] @relation("RegistrationApplicationVersion_submittedBy")
+  applicationReview_reviewer ApplicationReview[] @relation("ApplicationReview_reviewer")
+  applicationStatusHistory_actor ApplicationStatusHistory[] @relation("ApplicationStatusHistory_actor")
+  organizationAmendment_requestedBy OrganizationAmendment[] @relation("OrganizationAmendment_requestedBy")
+  organizationAmendment_reviewer OrganizationAmendment[] @relation("OrganizationAmendment_reviewer")
+  certificate_issuedBy Certificate[] @relation("Certificate_issuedBy")
+  certificateStatusHistory_actor CertificateStatusHistory[] @relation("CertificateStatusHistory_actor")
+  complaint_citizen Complaint[] @relation("Complaint_citizen")
+  complaint_assignedOfficer Complaint[] @relation("Complaint_assignedOfficer")
+  complaintStatusHistory_actor ComplaintStatusHistory[] @relation("ComplaintStatusHistory_actor")
+  complaintResponse_author ComplaintResponse[] @relation("ComplaintResponse_author")
+  complaintDecision_decidedBy ComplaintDecision[] @relation("ComplaintDecision_decidedBy")
+  investigationNote_author InvestigationNote[] @relation("InvestigationNote_author")
+  questionnaireVersion_createdBy QuestionnaireVersion[] @relation("QuestionnaireVersion_createdBy")
+  complianceSubmission_submittedBy ComplianceSubmission[] @relation("ComplianceSubmission_submittedBy")
+  complianceSubmission_reviewer ComplianceSubmission[] @relation("ComplianceSubmission_reviewer")
+  complianceReview_reviewer ComplianceReview[] @relation("ComplianceReview_reviewer")
+  correctiveAction_assignedTo CorrectiveAction[] @relation("CorrectiveAction_assignedTo")
+  correctiveAction_createdBy CorrectiveAction[] @relation("CorrectiveAction_createdBy")
+  complianceStatusHistory_actor ComplianceStatusHistory[] @relation("ComplianceStatusHistory_actor")
+  dataBreachReport_reportedBy DataBreachReport[] @relation("DataBreachReport_reportedBy")
+  dataBreachReport_assignedReviewer DataBreachReport[] @relation("DataBreachReport_assignedReviewer")
+  breachAssessment_reviewer BreachAssessment[] @relation("BreachAssessment_reviewer")
+  breachStatusHistory_actor BreachStatusHistory[] @relation("BreachStatusHistory_actor")
+  dpaRequest_createdBy DpaRequest[] @relation("DpaRequest_createdBy")
+  dpaRequest_recipient DpaRequest[] @relation("DpaRequest_recipient")
+  dpaRequestResponse_author DpaRequestResponse[] @relation("DpaRequestResponse_author")
+  payment_paidBy Payment[] @relation("Payment_paidBy")
+  privacyPolicy_publishedBy PrivacyPolicy[] @relation("PrivacyPolicy_publishedBy")
+  newsArticle_author NewsArticle[] @relation("NewsArticle_author")
+  contactEnquiry_submittedBy ContactEnquiry[] @relation("ContactEnquiry_submittedBy")
+  contactEnquiry_assignedTo ContactEnquiry[] @relation("ContactEnquiry_assignedTo")
+  notificationRecipient_user NotificationRecipient[] @relation("NotificationRecipient_user")
+  communicationPreference_user CommunicationPreference[] @relation("CommunicationPreference_user")
+  document_uploadedBy Document[] @relation("Document_uploadedBy")
+  auditLog_actor AuditLog[] @relation("AuditLog_actor")
+}
+
+/// Better Auth session; token is secret
+model Session {
+  id String @id
+  expiresAt DateTime @db.Timestamptz(3)
+  token String @unique
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  userId String
+  user User @relation("Session_user", fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId])
+}
+
+/// Better Auth provider identity and password hash
+model Account {
+  id String @id
+  accountId String
+  providerId String
+  accessToken String?
+  refreshToken String?
+  idToken String?
+  accessTokenExpiresAt DateTime? @db.Timestamptz(3)
+  refreshTokenExpiresAt DateTime? @db.Timestamptz(3)
+  scope String?
+  password String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  userId String
+  user User @relation("Account_user", fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([providerId, accountId])
+  @@index([userId])
+}
+
+/// Better Auth expiring verification material; plugin-owned value representation
+model Verification {
+  id String @id
+  identifier String
+  value String
+  expiresAt DateTime @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  @@index([identifier])
+}
+
+/// Better Auth encrypted TOTP secret and protected backup codes
+model TwoFactor {
+  id String @id
+  secret String
+  backupCodes String
+  verified Boolean @default(true)
+  failedVerificationCount Int @default(0)
+  lockedUntil DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  userId String @unique
+  user User @relation("TwoFactor_user", fields: [userId], references: [id], onDelete: Cascade)
+  @@index([secret])
+}
+
+/// Named reusable access role
+model Role {
+  id String @id @default(uuid()) @db.Uuid
+  name String @unique
+  description String?
+  scope String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  rolePermission_role RolePermission[] @relation("RolePermission_role")
+  userRole_role UserRole[] @relation("UserRole_role")
+  organizationMembership_role OrganizationMembership[] @relation("OrganizationMembership_role")
+  organizationInvitation_role OrganizationInvitation[] @relation("OrganizationInvitation_role")
+}
+
+/// Server permission such as complaints.review
+model Permission {
+  id String @id @default(uuid()) @db.Uuid
+  code String @unique
+  description String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  rolePermission_permission RolePermission[] @relation("RolePermission_permission")
+}
+
+/// Many permissions per role
+model RolePermission {
+  id String @id @default(uuid()) @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  roleId String @db.Uuid
+  permissionId String @db.Uuid
+  role Role @relation("RolePermission_role", fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation("RolePermission_permission", fields: [permissionId], references: [id], onDelete: Cascade)
+  @@unique([roleId, permissionId])
+  @@index([permissionId])
+}
+
+/// Global role assignments; organization roles belong to memberships
+model UserRole {
+  id String @id @default(uuid()) @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  userId String
+  roleId String @db.Uuid
+  user User @relation("UserRole_user", fields: [userId], references: [id], onDelete: Restrict)
+  role Role @relation("UserRole_role", fields: [roleId], references: [id], onDelete: Restrict)
+  @@unique([userId, roleId])
+  @@index([roleId])
+}
+
+/// Current organization identity and public directory profile
+model Organization {
+  id String @id @default(uuid()) @db.Uuid
+  slug String @unique
+  name String
+  tradingName String?
+  type String?
+  sector String?
+  registrationNumber String? @unique
+  licenseNumber String?
+  status OrganizationStatus @default(PENDING_APPROVAL)
+  email String?
+  phone String?
+  alternativePhone String?
+  website String?
+  country String?
+  region String?
+  district String?
+  city String?
+  streetAddress String?
+  publicLocation String?
+  dataProtectionRole DataProtectionRole?
+  mainActivities String?
+  handlesPersonalInformation Boolean?
+  personalInformationHandling String?
+  archivedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  licenseIssuedAt DateTime? @db.Date
+  licenseExpiresAt DateTime? @db.Date
+  organizationContact_organization OrganizationContact[] @relation("OrganizationContact_organization")
+  organizationMembership_organization OrganizationMembership[] @relation("OrganizationMembership_organization")
+  organizationInvitation_organization OrganizationInvitation[] @relation("OrganizationInvitation_organization")
+  registrationApplication_organization RegistrationApplication[] @relation("RegistrationApplication_organization")
+  organizationAmendment_organization OrganizationAmendment[] @relation("OrganizationAmendment_organization")
+  certificate_organization Certificate[] @relation("Certificate_organization")
+  complaint_organization Complaint[] @relation("Complaint_organization")
+  complianceSubmission_organization ComplianceSubmission[] @relation("ComplianceSubmission_organization")
+  correctiveAction_organization CorrectiveAction[] @relation("CorrectiveAction_organization")
+  dataBreachReport_organization DataBreachReport[] @relation("DataBreachReport_organization")
+  dpaRequest_organization DpaRequest[] @relation("DpaRequest_organization")
+  invoice_organization Invoice[] @relation("Invoice_organization")
+  privacyPolicy_organization PrivacyPolicy[] @relation("PrivacyPolicy_organization")
+  auditLog_organization AuditLog[] @relation("AuditLog_organization")
+  @@index([status, createdAt])
+}
+
+/// Representative or DPO with optional linked login
+model OrganizationContact {
+  id String @id @default(uuid()) @db.Uuid
+  kind String
+  name String
+  position String?
+  email String?
+  phone String?
+  active Boolean @default(true)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  organizationId String @db.Uuid
+  userId String?
+  organization Organization @relation("OrganizationContact_organization", fields: [organizationId], references: [id], onDelete: Restrict)
+  user User? @relation("OrganizationContact_user", fields: [userId], references: [id], onDelete: Restrict)
+  @@index([organizationId, kind])
+  @@index([userId])
+}
+
+/// Many users per organization, role scoped to organization
+model OrganizationMembership {
+  id String @id @default(uuid()) @db.Uuid
+  status MembershipStatus @default(PENDING)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  organizationId String @db.Uuid
+  roleId String @db.Uuid
+  userId String
+  organization Organization @relation("OrganizationMembership_organization", fields: [organizationId], references: [id], onDelete: Restrict)
+  role Role @relation("OrganizationMembership_role", fields: [roleId], references: [id], onDelete: Restrict)
+  user User @relation("OrganizationMembership_user", fields: [userId], references: [id], onDelete: Restrict)
+  @@unique([organizationId, userId])
+  @@index([userId, status])
+  @@index([roleId])
+}
+
+/// Expiring invitation; store token hash only
+model OrganizationInvitation {
+  id String @id @default(uuid()) @db.Uuid
+  email String
+  tokenHash String @unique
+  status InvitationStatus @default(PENDING)
+  expiresAt DateTime @db.Timestamptz(3)
+  acceptedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  organizationId String @db.Uuid
+  roleId String @db.Uuid
+  invitedById String
+  organization Organization @relation("OrganizationInvitation_organization", fields: [organizationId], references: [id], onDelete: Restrict)
+  role Role @relation("OrganizationInvitation_role", fields: [roleId], references: [id], onDelete: Restrict)
+  invitedBy User @relation("OrganizationInvitation_invitedBy", fields: [invitedById], references: [id], onDelete: Restrict)
+  @@index([organizationId, email, status])
+  @@index([roleId])
+  @@index([invitedById])
+}
+
+/// Registration or renewal workflow; submitted versions retained separately
+model RegistrationApplication {
+  id String @id @default(uuid()) @db.Uuid
+  reference String @unique
+  kind ApplicationKind @default(INITIAL)
+  status ApplicationStatus @default(DRAFT)
+  documentsComplete Boolean @default(false)
+  submittedAt DateTime? @db.Timestamptz(3)
+  reviewedAt DateTime? @db.Timestamptz(3)
+  approvedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  organizationId String @db.Uuid
+  submittedById String
+  reviewerId String?
+  renewalOfId String? @db.Uuid
+  organization Organization @relation("RegistrationApplication_organization", fields: [organizationId], references: [id], onDelete: Restrict)
+  submittedBy User @relation("RegistrationApplication_submittedBy", fields: [submittedById], references: [id], onDelete: Restrict)
+  reviewer User? @relation("RegistrationApplication_reviewer", fields: [reviewerId], references: [id], onDelete: Restrict)
+  renewalOf Certificate? @relation("RegistrationApplication_renewalOf", fields: [renewalOfId], references: [id], onDelete: Restrict)
+  registrationApplicationVersion_application RegistrationApplicationVersion[] @relation("RegistrationApplicationVersion_application")
+  applicationStatusHistory_application ApplicationStatusHistory[] @relation("ApplicationStatusHistory_application")
+  certificate_application Certificate[] @relation("Certificate_application")
+  dpaRequest_application DpaRequest[] @relation("DpaRequest_application")
+  invoice_application Invoice[] @relation("Invoice_application")
+  @@index([organizationId, status])
+  @@index([status, createdAt])
+  @@unique([id, organizationId])
+  @@index([submittedById])
+  @@index([reviewerId])
+  @@index([renewalOfId])
+}
+
+/// Immutable six-step form snapshot, preserving original submitted declarations
+model RegistrationApplicationVersion {
+  id String @id @default(uuid()) @db.Uuid
+  version Int
+  organizationName String?
+  tradingName String?
+  organizationType String?
+  sector String?
+  registrationNumber String?
+  licenseNumber String?
+  website String?
+  country String?
+  region String?
+  district String?
+  city String?
+  streetAddress String?
+  email String?
+  phone String?
+  alternativePhone String?
+  contactName String?
+  contactPosition String?
+  contactEmail String?
+  contactPhone String?
+  dataProtectionRole DataProtectionRole?
+  mainActivities String?
+  handlesPersonalInformation Boolean?
+  personalInformationHandling String?
+  accuracyDeclaration Boolean @default(false)
+  reviewAcknowledged Boolean @default(false)
+  furtherInformationAcknowledged Boolean @default(false)
+  declarantName String?
+  declarantPosition String?
+  signature String?
+  declarationDate DateTime? @db.Date
+  submittedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  licenseIssuedAt DateTime? @db.Date
+  licenseExpiresAt DateTime? @db.Date
+  applicationId String @db.Uuid
+  submittedById String
+  application RegistrationApplication @relation("RegistrationApplicationVersion_application", fields: [applicationId], references: [id], onDelete: Restrict)
+  submittedBy User @relation("RegistrationApplicationVersion_submittedBy", fields: [submittedById], references: [id], onDelete: Restrict)
+  applicationReview_version ApplicationReview[] @relation("ApplicationReview_version")
+  documentAttachment_applicationVersion DocumentAttachment[] @relation("DocumentAttachment_applicationVersion")
+  @@unique([applicationId, version])
+  @@index([submittedById])
+}
+
+/// Version-specific review/approval/rejection decision and reasons
+model ApplicationReview {
+  id String @id @default(uuid()) @db.Uuid
+  decision ApplicationStatus
+  notes String
+  reviewedAt DateTime @default(now()) @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  versionId String @db.Uuid
+  reviewerId String
+  version RegistrationApplicationVersion @relation("ApplicationReview_version", fields: [versionId], references: [id], onDelete: Restrict)
+  reviewer User @relation("ApplicationReview_reviewer", fields: [reviewerId], references: [id], onDelete: Restrict)
+  @@index([versionId, reviewedAt])
+  @@index([reviewerId])
+}
+
+/// Append-only application transition
+model ApplicationStatusHistory {
+  id String @id @default(uuid()) @db.Uuid
+  fromStatus ApplicationStatus?
+  toStatus ApplicationStatus
+  reason String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  applicationId String @db.Uuid
+  actorId String
+  application RegistrationApplication @relation("ApplicationStatusHistory_application", fields: [applicationId], references: [id], onDelete: Restrict)
+  actor User @relation("ApplicationStatusHistory_actor", fields: [actorId], references: [id], onDelete: Restrict)
+  @@index([applicationId, createdAt])
+  @@index([actorId])
+}
+
+/// Proposed field changes and review before current profile is changed
+model OrganizationAmendment {
+  id String @id @default(uuid()) @db.Uuid
+  reference String @unique
+  proposedChanges Json
+  reason String
+  status ApplicationStatus @default(SUBMITTED)
+  decisionNotes String?
+  reviewedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  organizationId String @db.Uuid
+  requestedById String
+  reviewerId String?
+  organization Organization @relation("OrganizationAmendment_organization", fields: [organizationId], references: [id], onDelete: Restrict)
+  requestedBy User @relation("OrganizationAmendment_requestedBy", fields: [requestedById], references: [id], onDelete: Restrict)
+  reviewer User? @relation("OrganizationAmendment_reviewer", fields: [reviewerId], references: [id], onDelete: Restrict)
+  @@index([organizationId, status])
+  @@index([requestedById])
+  @@index([reviewerId])
+}
+
+/// Issued certificate with direct ID and public-number lookup
+model Certificate {
+  id String @id @default(uuid()) @db.Uuid
+  certificateNumber String @unique
+  verificationReference String @unique
+  status CertificateStatus @default(ACTIVE)
+  issuedAt DateTime @db.Timestamptz(3)
+  expiresAt DateTime @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  organizationId String @db.Uuid
+  applicationId String @db.Uuid
+  issuedById String
+  registrationApplication_renewalOf RegistrationApplication[] @relation("RegistrationApplication_renewalOf")
+  organization Organization @relation("Certificate_organization", fields: [organizationId], references: [id], onDelete: Restrict)
+  application RegistrationApplication @relation("Certificate_application", fields: [applicationId], references: [id], onDelete: Restrict)
+  issuedBy User @relation("Certificate_issuedBy", fields: [issuedById], references: [id], onDelete: Restrict)
+  certificateStatusHistory_certificate CertificateStatusHistory[] @relation("CertificateStatusHistory_certificate")
+  invoice_certificate Invoice[] @relation("Invoice_certificate")
+  documentAttachment_certificate DocumentAttachment[] @relation("DocumentAttachment_certificate")
+  @@index([organizationId, expiresAt])
+  @@index([status, expiresAt])
+  @@unique([applicationId])
+  @@unique([id, organizationId])
+  @@index([issuedById])
+}
+
+/// Suspension, reinstatement or revocation decision, with retained reason
+model CertificateStatusHistory {
+  id String @id @default(uuid()) @db.Uuid
+  fromStatus CertificateStatus?
+  toStatus CertificateStatus
+  reason String
+  effectiveAt DateTime @db.Timestamptz(3)
+  endsAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  certificateId String @db.Uuid
+  actorId String
+  certificate Certificate @relation("CertificateStatusHistory_certificate", fields: [certificateId], references: [id], onDelete: Restrict)
+  actor User @relation("CertificateStatusHistory_actor", fields: [actorId], references: [id], onDelete: Restrict)
+  @@index([certificateId, createdAt])
+  @@index([actorId])
+}
+
+/// Reusable citizen complaint category
+model ComplaintCategory {
+  id String @id @default(uuid()) @db.Uuid
+  code String @unique
+  name String
+  active Boolean @default(true)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  complaint_category Complaint[] @relation("Complaint_category")
+}
+
+/// Complaint draft and case; unknown organizations allowed
+model Complaint {
+  id String @id @default(uuid()) @db.Uuid
+  reference String @unique
+  status ComplaintStatus @default(DRAFT)
+  reportedOrganizationName String?
+  reportedOrganizationContact String?
+  complainantName String?
+  complainantEmail String?
+  complainantPhone String?
+  complainantLocation String?
+  preferredContact Channel?
+  onBehalfOfAnother Boolean @default(false)
+  representativeRelationship String?
+  incidentDate DateTime? @db.Date
+  awarenessDate DateTime? @db.Date
+  channels String[]
+  otherChannel String?
+  personalDataCategories String[]
+  otherPersonalData String?
+  incidentDescription String?
+  impactTypes String[]
+  impactDescription String?
+  affectedPersonsDescription String?
+  requestedActions String[]
+  otherRequestedAction String?
+  previousContactDetails String?
+  accuracyDeclaration Boolean @default(false)
+  consentToProcess Boolean @default(false)
+  consentToShare Boolean @default(false)
+  declarantName String?
+  signature String?
+  declarationDate DateTime? @db.Date
+  submittedAt DateTime? @db.Timestamptz(3)
+  resolvedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  discoveredHow String?
+  ongoing Boolean?
+  contactedOrganization Boolean?
+  organizationContactResponse String?
+  additionalComments String?
+  citizenId String
+  organizationId String? @db.Uuid
+  categoryId String? @db.Uuid
+  assignedOfficerId String?
+  citizen User @relation("Complaint_citizen", fields: [citizenId], references: [id], onDelete: Restrict)
+  organization Organization? @relation("Complaint_organization", fields: [organizationId], references: [id], onDelete: Restrict)
+  category ComplaintCategory? @relation("Complaint_category", fields: [categoryId], references: [id], onDelete: Restrict)
+  assignedOfficer User? @relation("Complaint_assignedOfficer", fields: [assignedOfficerId], references: [id], onDelete: Restrict)
+  complaintStatusHistory_complaint ComplaintStatusHistory[] @relation("ComplaintStatusHistory_complaint")
+  complaintResponse_complaint ComplaintResponse[] @relation("ComplaintResponse_complaint")
+  complaintDecision_complaint ComplaintDecision[] @relation("ComplaintDecision_complaint")
+  investigationNote_complaint InvestigationNote[] @relation("InvestigationNote_complaint")
+  dpaRequest_complaint DpaRequest[] @relation("DpaRequest_complaint")
+  documentAttachment_complaint DocumentAttachment[] @relation("DocumentAttachment_complaint")
+  @@index([citizenId, createdAt])
+  @@index([organizationId, status])
+  @@index([assignedOfficerId, status])
+  @@index([status, createdAt])
+  @@index([categoryId])
+}
+
+/// Complaint timeline with actor and reason
+model ComplaintStatusHistory {
+  id String @id @default(uuid()) @db.Uuid
+  fromStatus ComplaintStatus?
+  toStatus ComplaintStatus
+  reason String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  complaintId String @db.Uuid
+  actorId String
+  complaint Complaint @relation("ComplaintStatusHistory_complaint", fields: [complaintId], references: [id], onDelete: Restrict)
+  actor User @relation("ComplaintStatusHistory_actor", fields: [actorId], references: [id], onDelete: Restrict)
+  @@index([complaintId, createdAt])
+  @@index([actorId])
+}
+
+/// Separate citizen and organization responses; never overwrite previous reply
+model ComplaintResponse {
+  id String @id @default(uuid()) @db.Uuid
+  body String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  complaintId String @db.Uuid
+  authorId String
+  requestId String? @db.Uuid
+  complaint Complaint @relation("ComplaintResponse_complaint", fields: [complaintId], references: [id], onDelete: Restrict)
+  author User @relation("ComplaintResponse_author", fields: [authorId], references: [id], onDelete: Restrict)
+  request DpaRequest? @relation("ComplaintResponse_request", fields: [requestId], references: [id], onDelete: Restrict)
+  documentAttachment_complaintResponse DocumentAttachment[] @relation("DocumentAttachment_complaintResponse")
+  @@index([complaintId, createdAt])
+  @@index([authorId])
+  @@index([requestId])
+}
+
+/// Retained resolution and final outcome
+model ComplaintDecision {
+  id String @id @default(uuid()) @db.Uuid
+  outcome String
+  reason String
+  remedies String?
+  decidedAt DateTime @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  complaintId String @db.Uuid
+  decidedById String
+  complaint Complaint @relation("ComplaintDecision_complaint", fields: [complaintId], references: [id], onDelete: Restrict)
+  decidedBy User @relation("ComplaintDecision_decidedBy", fields: [decidedById], references: [id], onDelete: Restrict)
+  @@index([complaintId, decidedAt])
+  @@index([decidedById])
+}
+
+/// Internal investigation evidence/notes distinct from public outcome
+model InvestigationNote {
+  id String @id @default(uuid()) @db.Uuid
+  body String
+  occurredAt DateTime @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  complaintId String @db.Uuid
+  authorId String
+  complaint Complaint @relation("InvestigationNote_complaint", fields: [complaintId], references: [id], onDelete: Restrict)
+  author User @relation("InvestigationNote_author", fields: [authorId], references: [id], onDelete: Restrict)
+  documentAttachment_investigationNote DocumentAttachment[] @relation("DocumentAttachment_investigationNote")
+  @@index([complaintId, createdAt])
+  @@index([authorId])
+}
+
+/// Reusable questionnaire identity
+model Questionnaire {
+  id String @id @default(uuid()) @db.Uuid
+  code String @unique
+  title String
+  description String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  questionnaireVersion_questionnaire QuestionnaireVersion[] @relation("QuestionnaireVersion_questionnaire")
+}
+
+/// Published immutable definition version
+model QuestionnaireVersion {
+  id String @id @default(uuid()) @db.Uuid
+  version Int
+  status PublicationStatus @default(DRAFT)
+  publishedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  questionnaireId String @db.Uuid
+  createdById String
+  questionnaire Questionnaire @relation("QuestionnaireVersion_questionnaire", fields: [questionnaireId], references: [id], onDelete: Restrict)
+  createdBy User @relation("QuestionnaireVersion_createdBy", fields: [createdById], references: [id], onDelete: Restrict)
+  question_version Question[] @relation("Question_version")
+  complianceSubmission_version ComplianceSubmission[] @relation("ComplianceSubmission_version")
+  @@unique([questionnaireId, version])
+  @@index([createdById])
+}
+
+/// Typed reusable question attached to exact version
+model Question {
+  id String @id @default(uuid()) @db.Uuid
+  code String
+  position Int
+  text String
+  type QuestionType
+  required Boolean @default(true)
+  helpText String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  versionId String @db.Uuid
+  version QuestionnaireVersion @relation("Question_version", fields: [versionId], references: [id], onDelete: Restrict)
+  questionOption_question QuestionOption[] @relation("QuestionOption_question")
+  questionResponse_question QuestionResponse[] @relation("QuestionResponse_question")
+  @@unique([versionId, code])
+  @@unique([id, versionId])
+}
+
+/// Selectable options with stable values
+model QuestionOption {
+  id String @id @default(uuid()) @db.Uuid
+  value String
+  label String
+  position Int
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  questionId String @db.Uuid
+  question Question @relation("QuestionOption_question", fields: [questionId], references: [id], onDelete: Restrict)
+  @@unique([questionId, value])
+}
+
+/// One organization attempt/version; prior submissions preserved
+model ComplianceSubmission {
+  id String @id @default(uuid()) @db.Uuid
+  reference String @unique
+  period String
+  attempt Int @default(1)
+  status ComplianceStatus @default(DRAFT)
+  dueAt DateTime? @db.Timestamptz(3)
+  submittedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  organizationId String @db.Uuid
+  versionId String @db.Uuid
+  submittedById String
+  reviewerId String?
+  organization Organization @relation("ComplianceSubmission_organization", fields: [organizationId], references: [id], onDelete: Restrict)
+  version QuestionnaireVersion @relation("ComplianceSubmission_version", fields: [versionId], references: [id], onDelete: Restrict)
+  submittedBy User @relation("ComplianceSubmission_submittedBy", fields: [submittedById], references: [id], onDelete: Restrict)
+  reviewer User? @relation("ComplianceSubmission_reviewer", fields: [reviewerId], references: [id], onDelete: Restrict)
+  questionResponse_submission QuestionResponse[] @relation("QuestionResponse_submission")
+  complianceReview_submission ComplianceReview[] @relation("ComplianceReview_submission")
+  complianceStatusHistory_submission ComplianceStatusHistory[] @relation("ComplianceStatusHistory_submission")
+  dpaRequest_submission DpaRequest[] @relation("DpaRequest_submission")
+  @@unique([organizationId, versionId, period, attempt])
+  @@unique([id, versionId])
+  @@index([status, dueAt])
+  @@index([versionId])
+  @@index([submittedById])
+  @@index([reviewerId])
+}
+
+/// Typed scalar answer or list, tied to submission and question same version
+model QuestionResponse {
+  id String @id @default(uuid()) @db.Uuid
+  textValue String?
+  numberValue Decimal? @db.Decimal(20, 4)
+  booleanValue Boolean?
+  selectedValues String[]
+  versionId String @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  submissionId String @db.Uuid
+  questionId String @db.Uuid
+  submission ComplianceSubmission @relation("QuestionResponse_submission", fields: [submissionId], references: [id], onDelete: Restrict)
+  question Question @relation("QuestionResponse_question", fields: [questionId], references: [id], onDelete: Restrict)
+  documentAttachment_questionResponse DocumentAttachment[] @relation("DocumentAttachment_questionResponse")
+  @@unique([submissionId, questionId])
+  @@index([questionId])
+}
+
+/// Successive review versions with assessment findings
+model ComplianceReview {
+  id String @id @default(uuid()) @db.Uuid
+  version Int
+  decision ComplianceStatus
+  findings String
+  score Decimal? @db.Decimal(5, 2)
+  reviewedAt DateTime @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  submissionId String @db.Uuid
+  reviewerId String
+  submission ComplianceSubmission @relation("ComplianceReview_submission", fields: [submissionId], references: [id], onDelete: Restrict)
+  reviewer User @relation("ComplianceReview_reviewer", fields: [reviewerId], references: [id], onDelete: Restrict)
+  correctiveAction_review CorrectiveAction[] @relation("CorrectiveAction_review")
+  @@unique([submissionId, version])
+  @@index([reviewerId])
+}
+
+/// Assigned remediation task with evidence and deadline
+model CorrectiveAction {
+  id String @id @default(uuid()) @db.Uuid
+  reference String @unique
+  title String
+  description String
+  status CorrectiveActionStatus @default(OPEN)
+  dueAt DateTime @db.Timestamptz(3)
+  completedAt DateTime? @db.Timestamptz(3)
+  verifiedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  organizationId String @db.Uuid
+  reviewId String @db.Uuid
+  assignedToId String?
+  createdById String
+  organization Organization @relation("CorrectiveAction_organization", fields: [organizationId], references: [id], onDelete: Restrict)
+  review ComplianceReview @relation("CorrectiveAction_review", fields: [reviewId], references: [id], onDelete: Restrict)
+  assignedTo User? @relation("CorrectiveAction_assignedTo", fields: [assignedToId], references: [id], onDelete: Restrict)
+  createdBy User @relation("CorrectiveAction_createdBy", fields: [createdById], references: [id], onDelete: Restrict)
+  documentAttachment_correctiveAction DocumentAttachment[] @relation("DocumentAttachment_correctiveAction")
+  @@index([organizationId, status, dueAt])
+  @@index([reviewId])
+  @@index([assignedToId])
+  @@index([createdById])
+}
+
+/// Compliance submission transition timeline
+model ComplianceStatusHistory {
+  id String @id @default(uuid()) @db.Uuid
+  fromStatus ComplianceStatus?
+  toStatus ComplianceStatus
+  reason String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  submissionId String @db.Uuid
+  actorId String
+  submission ComplianceSubmission @relation("ComplianceStatusHistory_submission", fields: [submissionId], references: [id], onDelete: Restrict)
+  actor User @relation("ComplianceStatusHistory_actor", fields: [actorId], references: [id], onDelete: Restrict)
+  @@index([submissionId, createdAt])
+  @@index([actorId])
+}
+
+/// Organization breach notification and assessment queue
+model DataBreachReport {
+  id String @id @default(uuid()) @db.Uuid
+  reference String @unique
+  status BreachReportStatus @default(DRAFT)
+  incidentAt DateTime? @db.Timestamptz(3)
+  discoveredAt DateTime? @db.Timestamptz(3)
+  affectedIndividuals Int?
+  summary String?
+  rootCause String?
+  dataCategories String[]
+  mitigationActions String?
+  submittedAt DateTime? @db.Timestamptz(3)
+  closedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  organizationId String @db.Uuid
+  reportedById String
+  assignedReviewerId String?
+  organization Organization @relation("DataBreachReport_organization", fields: [organizationId], references: [id], onDelete: Restrict)
+  reportedBy User @relation("DataBreachReport_reportedBy", fields: [reportedById], references: [id], onDelete: Restrict)
+  assignedReviewer User? @relation("DataBreachReport_assignedReviewer", fields: [assignedReviewerId], references: [id], onDelete: Restrict)
+  breachAssessment_breach BreachAssessment[] @relation("BreachAssessment_breach")
+  breachStatusHistory_breach BreachStatusHistory[] @relation("BreachStatusHistory_breach")
+  dpaRequest_breach DpaRequest[] @relation("DpaRequest_breach")
+  documentAttachment_breach DocumentAttachment[] @relation("DocumentAttachment_breach")
+  @@index([organizationId, status])
+  @@index([status, createdAt])
+  @@index([reportedById])
+  @@index([assignedReviewerId])
+}
+
+/// Retained staff assessment, severity and recommended follow-up
+model BreachAssessment {
+  id String @id @default(uuid()) @db.Uuid
+  severity String
+  findings String
+  recommendations String?
+  assessedAt DateTime @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  breachId String @db.Uuid
+  reviewerId String
+  breach DataBreachReport @relation("BreachAssessment_breach", fields: [breachId], references: [id], onDelete: Restrict)
+  reviewer User @relation("BreachAssessment_reviewer", fields: [reviewerId], references: [id], onDelete: Restrict)
+  @@index([breachId, assessedAt])
+  @@index([reviewerId])
+}
+
+/// Breach lifecycle timeline
+model BreachStatusHistory {
+  id String @id @default(uuid()) @db.Uuid
+  fromStatus BreachReportStatus?
+  toStatus BreachReportStatus
+  reason String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  breachId String @db.Uuid
+  actorId String
+  breach DataBreachReport @relation("BreachStatusHistory_breach", fields: [breachId], references: [id], onDelete: Restrict)
+  actor User @relation("BreachStatusHistory_actor", fields: [actorId], references: [id], onDelete: Restrict)
+  @@index([breachId, createdAt])
+  @@index([actorId])
+}
+
+/// Information request for exactly one application, complaint, submission, breach, or general organization
+model DpaRequest {
+  id String @id @default(uuid()) @db.Uuid
+  reference String @unique
+  subject String
+  body String
+  status RequestStatus @default(DRAFT)
+  dueAt DateTime? @db.Timestamptz(3)
+  sentAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  createdById String
+  recipientId String?
+  organizationId String? @db.Uuid
+  applicationId String? @db.Uuid
+  complaintId String? @db.Uuid
+  submissionId String? @db.Uuid
+  breachId String? @db.Uuid
+  complaintResponse_request ComplaintResponse[] @relation("ComplaintResponse_request")
+  createdBy User @relation("DpaRequest_createdBy", fields: [createdById], references: [id], onDelete: Restrict)
+  recipient User? @relation("DpaRequest_recipient", fields: [recipientId], references: [id], onDelete: Restrict)
+  organization Organization? @relation("DpaRequest_organization", fields: [organizationId], references: [id], onDelete: Restrict)
+  application RegistrationApplication? @relation("DpaRequest_application", fields: [applicationId], references: [id], onDelete: Restrict)
+  complaint Complaint? @relation("DpaRequest_complaint", fields: [complaintId], references: [id], onDelete: Restrict)
+  submission ComplianceSubmission? @relation("DpaRequest_submission", fields: [submissionId], references: [id], onDelete: Restrict)
+  breach DataBreachReport? @relation("DpaRequest_breach", fields: [breachId], references: [id], onDelete: Restrict)
+  dpaRequestResponse_request DpaRequestResponse[] @relation("DpaRequestResponse_request")
+  @@index([organizationId, status])
+  @@index([recipientId, status])
+  @@index([createdById])
+  @@index([applicationId])
+  @@index([complaintId])
+  @@index([submissionId])
+  @@index([breachId])
+}
+
+/// Multiple chronological follow-up responses
+model DpaRequestResponse {
+  id String @id @default(uuid()) @db.Uuid
+  body String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  requestId String @db.Uuid
+  authorId String
+  request DpaRequest @relation("DpaRequestResponse_request", fields: [requestId], references: [id], onDelete: Restrict)
+  author User @relation("DpaRequestResponse_author", fields: [authorId], references: [id], onDelete: Restrict)
+  documentAttachment_requestResponse DocumentAttachment[] @relation("DocumentAttachment_requestResponse")
+  @@index([requestId, createdAt])
+  @@index([authorId])
+}
+
+/// Decimal invoice totals with currency
+model Invoice {
+  id String @id @default(uuid()) @db.Uuid
+  reference String @unique
+  status InvoiceStatus @default(DRAFT)
+  currency String @default("USD") @db.Char(3)
+  subtotal Decimal @db.Decimal(18, 2)
+  tax Decimal @db.Decimal(18, 2)
+  total Decimal @db.Decimal(18, 2)
+  issuedAt DateTime? @db.Timestamptz(3)
+  dueAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  organizationId String @db.Uuid
+  applicationId String? @db.Uuid
+  certificateId String? @db.Uuid
+  organization Organization @relation("Invoice_organization", fields: [organizationId], references: [id], onDelete: Restrict)
+  application RegistrationApplication? @relation("Invoice_application", fields: [applicationId], references: [id], onDelete: Restrict)
+  certificate Certificate? @relation("Invoice_certificate", fields: [certificateId], references: [id], onDelete: Restrict)
+  invoiceItem_invoice InvoiceItem[] @relation("InvoiceItem_invoice")
+  payment_invoice Payment[] @relation("Payment_invoice")
+  @@index([organizationId, status])
+  @@unique([id, currency])
+  @@index([applicationId])
+  @@index([certificateId])
+}
+
+/// Quantity and unit price breakdown
+model InvoiceItem {
+  id String @id @default(uuid()) @db.Uuid
+  description String
+  quantity Int
+  unitPrice Decimal @db.Decimal(18, 2)
+  amount Decimal @db.Decimal(18, 2)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  invoiceId String @db.Uuid
+  invoice Invoice @relation("InvoiceItem_invoice", fields: [invoiceId], references: [id], onDelete: Restrict)
+  @@index([invoiceId])
+}
+
+/// Logical payment; provider references only, no card data
+model Payment {
+  id String @id @default(uuid()) @db.Uuid
+  reference String @unique
+  status PaymentStatus @default(PENDING)
+  currency String @db.Char(3)
+  amount Decimal @db.Decimal(18, 2)
+  method String
+  paidAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  invoiceId String @db.Uuid
+  paidById String
+  invoice Invoice @relation("Payment_invoice", fields: [invoiceId], references: [id], onDelete: Restrict)
+  paidBy User @relation("Payment_paidBy", fields: [paidById], references: [id], onDelete: Restrict)
+  paymentAttempt_payment PaymentAttempt[] @relation("PaymentAttempt_payment")
+  receipt_payment Receipt? @relation("Receipt_payment")
+  @@index([invoiceId, status])
+  @@index([paidById])
+}
+
+/// Idempotent provider attempt and safe failure reason
+model PaymentAttempt {
+  id String @id @default(uuid()) @db.Uuid
+  idempotencyKey String @unique
+  provider String
+  providerReference String?
+  status PaymentStatus @default(PENDING)
+  failureCode String?
+  attemptedAt DateTime @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  paymentId String @db.Uuid
+  payment Payment @relation("PaymentAttempt_payment", fields: [paymentId], references: [id], onDelete: Restrict)
+  @@unique([provider, providerReference])
+  @@index([paymentId, attemptedAt])
+}
+
+/// One receipt for a settled payment
+model Receipt {
+  id String @id @default(uuid()) @db.Uuid
+  receiptNumber String @unique
+  issuedAt DateTime @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  paymentId String @unique @db.Uuid
+  payment Payment @relation("Receipt_payment", fields: [paymentId], references: [id], onDelete: Restrict)
+}
+
+/// Organization published privacy policy versions
+model PrivacyPolicy {
+  id String @id @default(uuid()) @db.Uuid
+  title String
+  version String
+  body String
+  status PublicationStatus @default(DRAFT)
+  publishedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  organizationId String @db.Uuid
+  publishedById String?
+  organization Organization @relation("PrivacyPolicy_organization", fields: [organizationId], references: [id], onDelete: Restrict)
+  publishedBy User? @relation("PrivacyPolicy_publishedBy", fields: [publishedById], references: [id], onDelete: Restrict)
+  documentAttachment_privacyPolicy DocumentAttachment[] @relation("DocumentAttachment_privacyPolicy")
+  @@unique([organizationId, version])
+  @@index([status, publishedAt])
+  @@index([publishedById])
+}
+
+/// Managed public articles and announcements
+model NewsArticle {
+  id String @id @default(uuid()) @db.Uuid
+  slug String @unique
+  title String
+  category String
+  excerpt String
+  body String
+  status PublicationStatus @default(DRAFT)
+  publishedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  authorId String
+  author User @relation("NewsArticle_author", fields: [authorId], references: [id], onDelete: Restrict)
+  @@index([status, publishedAt])
+  @@index([authorId])
+}
+
+/// Public/citizen contact submission and staff response
+model ContactEnquiry {
+  id String @id @default(uuid()) @db.Uuid
+  reference String @unique
+  name String
+  email String
+  phone String?
+  subject String
+  message String
+  status ContactStatus @default(NEW)
+  response String?
+  respondedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  submittedById String?
+  assignedToId String?
+  submittedBy User? @relation("ContactEnquiry_submittedBy", fields: [submittedById], references: [id], onDelete: Restrict)
+  assignedTo User? @relation("ContactEnquiry_assignedTo", fields: [assignedToId], references: [id], onDelete: Restrict)
+  @@index([status, createdAt])
+  @@index([submittedById])
+  @@index([assignedToId])
+}
+
+/// Event message shared by recipients
+model Notification {
+  id String @id @default(uuid()) @db.Uuid
+  type NotificationType
+  title String
+  body String
+  entityType String?
+  entityId String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  notificationRecipient_notification NotificationRecipient[] @relation("NotificationRecipient_notification")
+  @@index([createdAt])
+}
+
+/// Per-user notification read state
+model NotificationRecipient {
+  id String @id @default(uuid()) @db.Uuid
+  readAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  notificationId String @db.Uuid
+  userId String
+  notification Notification @relation("NotificationRecipient_notification", fields: [notificationId], references: [id], onDelete: Restrict)
+  user User @relation("NotificationRecipient_user", fields: [userId], references: [id], onDelete: Restrict)
+  deliveryRecord_recipient DeliveryRecord[] @relation("DeliveryRecord_recipient")
+  @@unique([notificationId, userId])
+  @@index([userId, readAt, createdAt])
+}
+
+/// Per-user event/channel opt-in
+model CommunicationPreference {
+  id String @id @default(uuid()) @db.Uuid
+  type NotificationType
+  channel Channel
+  enabled Boolean @default(true)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  userId String
+  user User @relation("CommunicationPreference_user", fields: [userId], references: [id], onDelete: Restrict)
+  @@unique([userId, type, channel])
+}
+
+/// Email/SMS delivery metadata without secrets or message payloads
+model DeliveryRecord {
+  id String @id @default(uuid()) @db.Uuid
+  channel Channel
+  status DeliveryStatus @default(QUEUED)
+  destination String
+  providerReference String?
+  attempt Int @default(1)
+  sentAt DateTime? @db.Timestamptz(3)
+  failureCode String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  recipientId String @db.Uuid
+  recipient NotificationRecipient @relation("DeliveryRecord_recipient", fields: [recipientId], references: [id], onDelete: Restrict)
+  @@index([recipientId, createdAt])
+}
+
+/// Upload metadata and object storage key; no binary data
+model Document {
+  id String @id @default(uuid()) @db.Uuid
+  fileName String
+  storageKey String @unique
+  mimeType String
+  sizeBytes BigInt
+  sha256 String?
+  scanStatus String @default("PENDING")
+  uploadedAt DateTime @default(now()) @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  uploadedById String
+  uploadedBy User @relation("Document_uploadedBy", fields: [uploadedById], references: [id], onDelete: Restrict)
+  documentAttachment_document DocumentAttachment[] @relation("DocumentAttachment_document")
+  @@index([uploadedById, uploadedAt])
+}
+
+/// Typed foreign-key attachment to exactly one business record
+model DocumentAttachment {
+  id String @id @default(uuid()) @db.Uuid
+  label String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  documentId String @db.Uuid
+  applicationVersionId String? @db.Uuid
+  complaintId String? @db.Uuid
+  complaintResponseId String? @db.Uuid
+  questionResponseId String? @db.Uuid
+  correctiveActionId String? @db.Uuid
+  breachId String? @db.Uuid
+  requestResponseId String? @db.Uuid
+  certificateId String? @db.Uuid
+  privacyPolicyId String? @db.Uuid
+  investigationNoteId String? @db.Uuid
+  document Document @relation("DocumentAttachment_document", fields: [documentId], references: [id], onDelete: Restrict)
+  applicationVersion RegistrationApplicationVersion? @relation("DocumentAttachment_applicationVersion", fields: [applicationVersionId], references: [id], onDelete: Restrict)
+  complaint Complaint? @relation("DocumentAttachment_complaint", fields: [complaintId], references: [id], onDelete: Restrict)
+  complaintResponse ComplaintResponse? @relation("DocumentAttachment_complaintResponse", fields: [complaintResponseId], references: [id], onDelete: Restrict)
+  questionResponse QuestionResponse? @relation("DocumentAttachment_questionResponse", fields: [questionResponseId], references: [id], onDelete: Restrict)
+  correctiveAction CorrectiveAction? @relation("DocumentAttachment_correctiveAction", fields: [correctiveActionId], references: [id], onDelete: Restrict)
+  breach DataBreachReport? @relation("DocumentAttachment_breach", fields: [breachId], references: [id], onDelete: Restrict)
+  requestResponse DpaRequestResponse? @relation("DocumentAttachment_requestResponse", fields: [requestResponseId], references: [id], onDelete: Restrict)
+  certificate Certificate? @relation("DocumentAttachment_certificate", fields: [certificateId], references: [id], onDelete: Restrict)
+  privacyPolicy PrivacyPolicy? @relation("DocumentAttachment_privacyPolicy", fields: [privacyPolicyId], references: [id], onDelete: Restrict)
+  investigationNote InvestigationNote? @relation("DocumentAttachment_investigationNote", fields: [investigationNoteId], references: [id], onDelete: Restrict)
+  @@index([documentId])
+  @@index([applicationVersionId])
+  @@index([complaintId])
+  @@index([complaintResponseId])
+  @@index([questionResponseId])
+  @@index([correctiveActionId])
+  @@index([breachId])
+  @@index([requestResponseId])
+  @@index([certificateId])
+  @@index([privacyPolicyId])
+  @@index([investigationNoteId])
+}
+
+/// Append-only regulatory action metadata; no credentials or secrets
+model AuditLog {
+  id String @id @default(uuid()) @db.Uuid
+  action String
+  entityType String
+  entityId String
+  changes Json?
+  occurredAt DateTime @default(now()) @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  actorId String?
+  organizationId String? @db.Uuid
+  actor User? @relation("AuditLog_actor", fields: [actorId], references: [id], onDelete: Restrict)
+  organization Organization? @relation("AuditLog_organization", fields: [organizationId], references: [id], onDelete: Restrict)
+  @@index([entityType, entityId, occurredAt])
+  @@index([actorId, occurredAt])
+  @@index([organizationId, occurredAt])
+}
+
+/// Atomic yearly human-readable reference allocation
+model ReferenceCounter {
+  id String @id @default(uuid()) @db.Uuid
+  prefix String
+  year Int
+  value Int @default(0)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  @@unique([prefix, year])
+}
