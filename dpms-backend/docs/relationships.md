@@ -134,6 +134,8 @@ erDiagram
     User ||--o{ CommunicationPreference : user
     NotificationRecipient ||--o{ DeliveryRecord : recipient
     User ||--o{ Document : uploadedBy
+    Organization |o--o{ Document : organization
+    RegistrationApplication |o--o{ Document : application
     Document ||--o{ DocumentAttachment : document
     RegistrationApplicationVersion |o--o{ DocumentAttachment : applicationVersion
     Complaint |o--o{ DocumentAttachment : complaint

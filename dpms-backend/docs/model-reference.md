@@ -108,6 +108,7 @@ Better Auth session; token is secret.
 | userAgent | `String?` | Optional | User agent for this string field; see the model purpose and source form above. |
 | createdAt | `DateTime` | Required; has default | When this row was first recorded; database defaults to now. |
 | updatedAt | `DateTime` | Required | Last change time maintained by Prisma; raw SQL writers must set it themselves. |
+| mfaVerifiedAt | `DateTime?` | Optional | Server-written proof that this session completed a TOTP or backup-code challenge. Null password-only sessions cannot gain staff privileges merely because the user enrolls MFA elsewhere. |
 | userId | `String` | Required | Foreign key to the related user record; PostgreSQL prevents dangling links. |
 
 **Relationships:**
@@ -422,6 +423,7 @@ Current organization identity and public directory profile.
 | archivedAt | `DateTime?` | Optional | archived at; date-only fields use PostgreSQL DATE, events use timestamp with time zone. |
 | createdAt | `DateTime` | Required; has default | When this row was first recorded; database defaults to now. |
 | updatedAt | `DateTime` | Required | Last change time maintained by Prisma; raw SQL writers must set it themselves. |
+| revision | `Int` | Required; has default | Optimistic concurrency number. Send the last read value as expectedRevision; accepted updates increment it, and stale writes return 409. |
 | licenseIssuedAt | `DateTime?` | Optional | license issued at; date-only fields use PostgreSQL DATE, events use timestamp with time zone. |
 | licenseExpiresAt | `DateTime?` | Optional | license expires at; date-only fields use PostgreSQL DATE, events use timestamp with time zone. |
 
@@ -440,6 +442,7 @@ Current organization identity and public directory profile.
 - `dpaRequest_organization DpaRequest[] @relation("DpaRequest_organization")`
 - `invoice_organization Invoice[] @relation("Invoice_organization")`
 - `privacyPolicy_organization PrivacyPolicy[] @relation("PrivacyPolicy_organization")`
+- `document_organization Document[] @relation("Document_organization")`
 - `auditLog_organization AuditLog[] @relation("AuditLog_organization")`
 
 **Constraints and indexes:** `id String @id @default(uuid()) @db.Uuid`; `slug String @unique`; `registrationNumber String? @unique`; `@@index([status, createdAt])`. Primary keys identify rows; unique rules prevent duplicate identities or repeated version numbers. Composite uniqueness applies to the whole combination. Indexes speed the referenced lookup/list filters; they do not grant access. Regulatory foreign keys use Restrict to prevent deletion of referenced records; only disposable auth sessions and role-permission links cascade.
@@ -453,7 +456,8 @@ Current organization identity and public directory profile.
   "name": "Demo name",
   "status": "PENDING_APPROVAL",
   "createdAt": "2026-12-15T00:00:00Z",
-  "updatedAt": "2026-12-15T00:00:00Z"
+  "updatedAt": "2026-12-15T00:00:00Z",
+  "revision": 1
 }
 ```
 
@@ -607,6 +611,8 @@ Registration or renewal workflow; submitted versions retained separately.
 | approvedAt | `DateTime?` | Optional | approved at; date-only fields use PostgreSQL DATE, events use timestamp with time zone. |
 | createdAt | `DateTime` | Required; has default | When this row was first recorded; database defaults to now. |
 | updatedAt | `DateTime` | Required | Last change time maintained by Prisma; raw SQL writers must set it themselves. |
+| draft | `Json` | Required; has default | Mutable, schema-validated registration wizard data. Partial saves merge here; a complete validated copy becomes an immutable RegistrationApplicationVersion only on submission. |
+| revision | `Int` | Required; has default | Optimistic concurrency number. Send the last read value as expectedRevision; accepted updates increment it, and stale writes return 409. |
 | organizationId | `String` | Required | Foreign key to the related organization record; PostgreSQL prevents dangling links. |
 | submittedById | `String` | Required | Foreign key to the related submitted by record; PostgreSQL prevents dangling links. |
 | reviewerId | `String?` | Optional | Foreign key to the related reviewer record; PostgreSQL prevents dangling links. |
@@ -623,6 +629,7 @@ Registration or renewal workflow; submitted versions retained separately.
 - `certificate_application Certificate[] @relation("Certificate_application")`
 - `dpaRequest_application DpaRequest[] @relation("DpaRequest_application")`
 - `invoice_application Invoice[] @relation("Invoice_application")`
+- `document_application Document[] @relation("Document_application")`
 
 **Constraints and indexes:** `id String @id @default(uuid()) @db.Uuid`; `reference String @unique`; `@@index([organizationId, status])`; `@@index([status, createdAt])`; `@@unique([id, organizationId])`; `@@index([submittedById])`; `@@index([reviewerId])`; `@@index([renewalOfId])`. Primary keys identify rows; unique rules prevent duplicate identities or repeated version numbers. Composite uniqueness applies to the whole combination. Indexes speed the referenced lookup/list filters; they do not grant access. Regulatory foreign keys use Restrict to prevent deletion of referenced records; only disposable auth sessions and role-permission links cascade.
 
@@ -637,6 +644,10 @@ Registration or renewal workflow; submitted versions retained separately.
   "documentsComplete": false,
   "createdAt": "2026-12-15T00:00:00Z",
   "updatedAt": "2026-12-15T00:00:00Z",
+  "draft": {
+    "name": "Demo Finance Ltd"
+  },
+  "revision": 1,
   "organizationId": "d0000000-0000-4000-8000-000000000002",
   "submittedById": "auth-demo-001"
 }
@@ -810,6 +821,7 @@ Proposed field changes and review before current profile is changed.
 | reviewedAt | `DateTime?` | Optional | reviewed at; date-only fields use PostgreSQL DATE, events use timestamp with time zone. |
 | createdAt | `DateTime` | Required; has default | When this row was first recorded; database defaults to now. |
 | updatedAt | `DateTime` | Required | Last change time maintained by Prisma; raw SQL writers must set it themselves. |
+| baseRevision | `Int` | Required; has default | Organization revision when an amendment was proposed. Approval checks this revision so a stale amendment cannot overwrite later accepted profile changes. |
 | organizationId | `String` | Required | Foreign key to the related organization record; PostgreSQL prevents dangling links. |
 | requestedById | `String` | Required | Foreign key to the related requested by record; PostgreSQL prevents dangling links. |
 | reviewerId | `String?` | Optional | Foreign key to the related reviewer record; PostgreSQL prevents dangling links. |
@@ -835,6 +847,7 @@ Proposed field changes and review before current profile is changed.
   "status": "DRAFT",
   "createdAt": "2026-12-15T00:00:00Z",
   "updatedAt": "2026-12-15T00:00:00Z",
+  "baseRevision": 1,
   "organizationId": "d0000000-0000-4000-8000-000000000002",
   "requestedById": "auth-demo-001"
 }
@@ -2356,14 +2369,19 @@ Upload metadata and object storage key; no binary data.
 | scanStatus | `String` | Required; has default | scan status; allowed values are defined in the corresponding Prisma enum (or documented string for file scans). |
 | uploadedAt | `DateTime` | Required; has default | uploaded at; date-only fields use PostgreSQL DATE, events use timestamp with time zone. |
 | createdAt | `DateTime` | Required; has default | When this row was first recorded; database defaults to now. |
+| purpose | `String?` | Optional | Registration upload category: REGISTRATION_CERTIFICATE, OPERATING_LICENSE or OTHER. Each submission requires both mandatory document categories. |
 | uploadedById | `String` | Required | Foreign key to the related uploaded by record; PostgreSQL prevents dangling links. |
+| organizationId | `String?` | Optional | Foreign key to the related organization record; PostgreSQL prevents dangling links. |
+| applicationId | `String?` | Optional | Foreign key to the related application record; PostgreSQL prevents dangling links. |
 
 **Relationships:**
 
 - `uploadedBy User @relation("Document_uploadedBy", fields: [uploadedById], references: [id], onDelete: Restrict)`
 - `documentAttachment_document DocumentAttachment[] @relation("DocumentAttachment_document")`
+- `organization Organization? @relation("Document_organization", fields: [organizationId], references: [id], onDelete: Restrict)`
+- `application RegistrationApplication? @relation("Document_application", fields: [applicationId], references: [id], onDelete: Restrict)`
 
-**Constraints and indexes:** `id String @id @default(uuid()) @db.Uuid`; `storageKey String @unique`; `@@index([uploadedById, uploadedAt])`. Primary keys identify rows; unique rules prevent duplicate identities or repeated version numbers. Composite uniqueness applies to the whole combination. Indexes speed the referenced lookup/list filters; they do not grant access. Regulatory foreign keys use Restrict to prevent deletion of referenced records; only disposable auth sessions and role-permission links cascade.
+**Constraints and indexes:** `id String @id @default(uuid()) @db.Uuid`; `storageKey String @unique`; `@@index([uploadedById, uploadedAt])`; `@@index([organizationId])`; `@@index([applicationId])`. Primary keys identify rows; unique rules prevent duplicate identities or repeated version numbers. Composite uniqueness applies to the whole combination. Indexes speed the referenced lookup/list filters; they do not grant access. Regulatory foreign keys use Restrict to prevent deletion of referenced records; only disposable auth sessions and role-permission links cascade.
 
 **Example record shape:**
 

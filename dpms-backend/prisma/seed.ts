@@ -21,26 +21,29 @@ try {
   const prisma = getPrisma();
   const password = await hashPassword("DpmsDemo2026!Local");
   await prisma.$transaction(async tx => {
+    const roleIds = new Map<number, string>();
     for (const [i, name] of ["Citizen", "Organization Administrator", "DPA Officer", "System Administrator"].entries()) {
       const id = uuid(i+1);
-      await tx.role.upsert({ where:{id}, update:{}, create:{id,name,scope:i===1?"ORGANIZATION":"GLOBAL",description:"Fictional development role"} });
+      const role = await tx.role.upsert({ where:{name}, update:{}, create:{id,name,scope:i===1?"ORGANIZATION":"GLOBAL",description:"Fictional development role"} });
+      if(role.scope!==(i===1?"ORGANIZATION":"GLOBAL"))throw new Error("Existing role scope conflicts with seed policy");
+      roleIds.set(i+1,role.id);
     }
     for (const [i, code] of ["complaints.submit", "organizations.manage", "registrations.review", "complaints.review", "certificates.issue", "users.manage"].entries()) {
       const id=uuid(10+i);
-      await tx.permission.upsert({where:{id},update:{},create:{id,code,description:code.replaceAll("."," ")}});
-      const roleId=uuid(i===0?1:i===1?2:i===5?4:3);
-      await tx.rolePermission.upsert({where:{id:uuid(20+i)},update:{},create:{id:uuid(20+i),roleId,permissionId:id}});
+      const permission=await tx.permission.upsert({where:{code},update:{},create:{id,code,description:code.replaceAll("."," ")}});
+      const roleId=roleIds.get(i===0?1:i===1?2:i===5?4:3)!;
+      await tx.rolePermission.upsert({where:{roleId_permissionId:{roleId,permissionId:permission.id}},update:{},create:{id:uuid(20+i),roleId,permissionId:permission.id}});
     }
     for (const a of accounts) {
       const existing = await tx.user.findUnique({where:{email:a.email}});
       if (existing && existing.id !== a.id) throw new Error(`Seed email ${a.email} belongs to another account. Existing account left unchanged.`);
       await tx.user.upsert({where:{id:a.id},update:{},create:{id:a.id,name:a.name,email:a.email,emailVerified:true,status:"ACTIVE"}});
       await tx.account.upsert({where:{providerId_accountId:{providerId:"credential",accountId:a.id}},update:{},create:{id:a.id+"-credential",userId:a.id,accountId:a.id,providerId:"credential",password}});
-      if(a.role!==2) await tx.userRole.upsert({where:{id:uuid(30+a.role)},update:{},create:{id:uuid(30+a.role),userId:a.id,roleId:uuid(a.role)}});
+      if(a.role!==2) await tx.userRole.upsert({where:{userId_roleId:{userId:a.id,roleId:roleIds.get(a.role)!}},update:{},create:{id:uuid(30+a.role),userId:a.id,roleId:roleIds.get(a.role)!}});
     }
     const organizationId=uuid(100), applicationId=uuid(110), certificateId=uuid(120), complaintId=uuid(140), submissionId=uuid(160), breachId=uuid(180), invoiceId=uuid(190), paymentId=uuid(192);
     await tx.organization.upsert({where:{id:organizationId},update:{},create:{id:organizationId,slug:"dpms-demo-finance",name:"DPMS Demo Finance Ltd",tradingName:"Demo Finance Somalia",type:"Bank/Financial institution",sector:"Financial Services",registrationNumber:"DEMO-REG-SO-2026-001",licenseNumber:"DEMO-LIC-001",status:"REGISTERED",country:"Somalia",region:"Banadir",district:"Hodan",city:"Mogadishu",streetAddress:"Fictional Example Road",publicLocation:"Mogadishu, Somalia",email:"contact@demo.dpms.example",dataProtectionRole:"CONTROLLER",mainActivities:"Fictional payment services",handlesPersonalInformation:true,personalInformationHandling:"Fictional customer records"}});
-    await tx.organizationMembership.upsert({where:{id:uuid(101)},update:{},create:{id:uuid(101),organizationId,userId:owner,roleId:uuid(2),status:"ACTIVE"}});
+    await tx.organizationMembership.upsert({where:{id:uuid(101)},update:{},create:{id:uuid(101),organizationId,userId:owner,roleId:roleIds.get(2)!,status:"ACTIVE"}});
     await tx.organizationContact.upsert({where:{id:uuid(102)},update:{},create:{id:uuid(102),organizationId,userId:owner,kind:"REPRESENTATIVE",name:"Demo Organization Administrator",email:"organization@dpms.example",position:"Compliance lead"}});
     await tx.registrationApplication.upsert({where:{id:applicationId},update:{},create:{id:applicationId,organizationId,reference:"DEMO-REG-2026-0001",status:"ISSUED",documentsComplete:true,submittedById:owner,reviewerId:officer,submittedAt:date("2026-01-02"),reviewedAt:date("2026-01-04"),approvedAt:date("2026-01-04")}});
     await tx.registrationApplicationVersion.upsert({where:{id:uuid(111)},update:{},create:{id:uuid(111),applicationId,version:1,submittedById:owner,organizationName:"DPMS Demo Finance Ltd",registrationNumber:"DEMO-REG-SO-2026-001",country:"Somalia",city:"Mogadishu",accuracyDeclaration:true,reviewAcknowledged:true,furtherInformationAcknowledged:true,declarantName:"Demo Organization Administrator",signature:"Demo Organization Administrator",declarationDate:date("2026-01-02"),submittedAt:date("2026-01-02")}});

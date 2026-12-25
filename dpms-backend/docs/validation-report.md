@@ -1,5 +1,9 @@
 # Validation report
 
+**Current checkpoint:** Stage 4 organization/registration APIs and the third workflow migration are implemented/applied on PostgreSQL 19 localhost:5433. See [Stage 4 validation](stage-4-validation.md) for current checks, counts, scanner limitations and next stage. Earlier entries below preserve the preceding database/auth checkpoints.
+
+**Latest implementation:** Stage 3 authentication/permissions and its session-proof migration are now implemented and applied locally. Access bootstrap contains 8 roles, 25 permissions and 80 grants with zero users. See [Stage 3 validation](stage-3-validation.md) for current test counts, commands, configuration and remaining owner setup. The checkpoint/history below describes the earlier database-only phase.
+
 ## Latest local migration checkpoint
 
 After the user configured the credentials and correct port in `.env`, the backend connected to **PostgreSQL 19.0 at localhost:5433**. The configured database did not yet exist (PostgreSQL code `3D000`). Read-only inspection through the `postgres` maintenance database confirmed major version 19 and port 5433. `prepare-local-database.ts` created only the absent `dpms_db`; the existing other PostgreSQL server was not accessed or changed.

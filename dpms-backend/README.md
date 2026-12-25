@@ -1,8 +1,8 @@
-# DPMS backend foundation
+# DPMS backend — authentication, organizations and registration
 
-This is the Bun/Express backend and PostgreSQL database foundation for the Somali Data Protection Management System. The adjacent `../dpms-frontend` remains operational with its existing mock services. This phase provides a health endpoint, 56-model Prisma schema, reviewed initial migration SQL, development seed and learning documentation. Authentication endpoints and business REST APIs are the next phase.
+This is the Bun/Express backend for the Somali Data Protection Management System. The database foundation, Stage 3 authentication/server permissions and Stage 4 organization/registration workflows are implemented. The adjacent `../dpms-frontend` remains operational with mock services until Stage 9. Next is Stage 5: certificates and public verification.
 
-**Local database status:** Initial migration applied successfully to **PostgreSQL 19.0 at localhost:5433**, database `dpms_db`, schema `public`. All 56 DPMS tables plus `_prisma_migrations` are present. No demo rows have been inserted. In pgAdmin 4, refresh the PostgreSQL 19 server's Databases tree, then open `dpms_db → Schemas → public → Tables`. See [remaining stages](docs/remaining-stages.md).
+**Local database status:** All three migrations, including Stage 4 draft/revision/document guards, are applied to **PostgreSQL 19.0 at localhost:5433**, database `dpms_db`, schema `public`. All 56 model tables plus `_prisma_migrations` remain, with 122 foreign keys and 17 protection triggers. Access configuration remains 8 roles/25 permissions/80 grants; no user/business demo seed was run. Start with [authentication/first-admin setup](docs/authentication.md), then [Stage 4 API guide](docs/organizations-registration.md) and [validation](docs/stage-4-validation.md). Local upload mode explicitly marks files unscanned; production requires configured ClamAV.
 
 ## Recommended reading order
 
@@ -12,7 +12,9 @@ This is the Bun/Express backend and PostgreSQL database foundation for the Somal
 4. [Every model and field](docs/model-reference.md).
 5. [Frontend mapping](docs/frontend-database-mapping.md) and [source inspection](docs/source-inspection.md).
 6. [Migration guide](docs/migration-guide.md), then [validation report](docs/validation-report.md).
-7. Folder guides: [src](src/README.md), [configuration](src/config/README.md), [shared library](src/lib/README.md), [modules](src/modules/README.md), [auth preparation](src/modules/auth/README.md), [Prisma](prisma/README.md), [migrations](prisma/migrations/README.md), [scripts](scripts/README.md), [tests](tests/README.md), [docs](docs/README.md).
+7. [Authentication guide](docs/authentication.md), [implemented permission matrix](docs/access-policy.md), [Stage 3 results](docs/stage-3-validation.md) and [remaining stages](docs/remaining-stages.md).
+8. Folder guides: [src](src/README.md), [configuration](src/config/README.md), [shared library](src/lib/README.md), [modules](src/modules/README.md), [auth](src/modules/auth/README.md), [access](src/modules/access/README.md), [Prisma](prisma/README.md), [migrations](prisma/migrations/README.md), [scripts](scripts/README.md), [tests](tests/README.md), [docs](docs/README.md).
+9. Stage 4: [organization/registration APIs](docs/organizations-registration.md), [fictional full form](docs/registration-example.json), [organizations](src/modules/organizations/README.md), [registrations](src/modules/registrations/README.md), [documents](src/modules/documents/README.md), [middleware](src/middleware/README.md), [Stage 4 results](docs/stage-4-validation.md).
 
 ## Technology stack
 
@@ -23,7 +25,8 @@ This is the Bun/Express backend and PostgreSQL database foundation for the Somal
 | Express 5.3.0 | HTTP foundation |
 | PostgreSQL | Relational database; PostgreSQL 19 detected locally |
 | Prisma CLI/client/adapter-pg 7.10.1 | Schema, migrations, generated queries and PostgreSQL driver integration |
-| Better Auth 1.7.32 | Credential hashing and prepared adapter/two-factor configuration |
+| Better Auth 1.7.32 | Auth endpoints, credential hashing, sessions, verification, reset and two-factor lifecycle |
+| Nodemailer 11.2.0 | Prepared SMTP delivery; local development uses a private file outbox |
 | Zod 4.6.7 | Runtime environment validation; future API schemas |
 | pg, dotenv, cors, helmet | PostgreSQL driver, local environment loading, browser origin policy and HTTP headers |
 | PGlite 0.6.4 (development only) | Isolated PostgreSQL WASM migration checks without using the user's DB |
@@ -38,13 +41,18 @@ dpms-backend/
     config/             environment and database adapter
     generated/prisma/   generated client (ignored; regenerate locally)
     lib/                shared Prisma client, references, certificate status
-    modules/auth/       unmounted Better Auth options preparation
-    app.ts              Express configuration and /health
+    modules/auth/       Better Auth instance/options, mail outbox and SMTP
+    modules/access/     roles, permission policy, server guards and access APIs
+    modules/organizations/  setup, contacts, members, invitations and amendments
+    modules/registrations/  drafts, versions, staff review and information requests
+    modules/documents/      private uploads, scanning and authorized downloads
+    middleware/         shared real-session and mutation-origin checks
+    app.ts              Express, /health, /api/auth and access routes
     server.ts           listener and shutdown
   prisma/
     schema.prisma       56 relational models and 21 enums
     integrity.sql       custom PostgreSQL constraints/triggers
-    migrations/         initial SQL and migration lock
+    migrations/         initial, MFA-proof and registration workflow SQL
     seed.ts             opt-in fictional development records
   scripts/              schema/docs catalogue and source/mapping tools
   tests/                HTTP/auth compatibility/certificate/SQL checks
@@ -92,11 +100,18 @@ See [the migration guide](docs/migration-guide.md) for installing/verifying Bun,
 | PORT | HTTP port; default 5000. |
 | NODE_ENV | development, test or production; seed requires explicit development. |
 | FRONTEND_URL | Exact browser origin allowed by CORS; default http://localhost:3000. |
-| BETTER_AUTH_SECRET | At least 32 random characters; future signing/encryption secret. Never commit or print it in logs. |
-| BETTER_AUTH_URL | Future auth server base URL, e.g. http://localhost:5000. |
+| BETTER_AUTH_SECRET | At least 32 random characters; signing/encryption secret. Never commit or print it in logs. |
+| BETTER_AUTH_URL | Auth server base URL, e.g. http://localhost:5000. |
 | SEED_DEMO_DATA | Explicit opt-in for local fictional seeding; defaults false. |
+| MAIL_TRANSPORT | `outbox` (selected locally) or `smtp`. Production requires SMTP. |
+| MAIL_FROM | Sender email; local default no-reply@dpms.example. |
+| SMTP_HOST / SMTP_PORT | SMTP server/port when enabled; default port 587. |
+| SMTP_SECURE | true for implicit TLS; false requires STARTTLS. |
+| SMTP_USER / SMTP_PASSWORD | Optional SMTP credentials, supplied together. |
+| DOCUMENT_SCAN_MODE | `development` explicitly marks uploads LOCAL_UNSCANNED; `clamav` performs scanning. Production requires clamav. |
+| CLAMAV_HOST / CLAMAV_PORT | Private clamd endpoint; defaults 127.0.0.1:3310. A real daemon/signature database must be provisioned separately. |
 
-The health endpoint can run without a database. Creating a Prisma client requires a real configured URL. Auth options additionally require a valid secret/base URL and delivery callbacks. This distinction lets you check the foundation while setting up PostgreSQL.
+The app's health handler can run independently; normal server startup validates auth/mail settings. Real authentication uses the configured database and delivery adapter. Local outbox messages are saved in ignored `.local/mail/`, never served over HTTP. Read [authentication.md](docs/authentication.md) for production guards, exact defaults and full setup.
 
 ## PostgreSQL setup and Prisma commands
 
@@ -116,8 +131,9 @@ bun run db:validate
 bun run db:generate
 bunx prisma migrate status
 bun run db:deploy
-# Set NODE_ENV=development and SEED_DEMO_DATA=true in .env before seeding:
-bun run db:seed
+bun run access:bootstrap
+# Optional fictional records only: set NODE_ENV=development, SEED_DEMO_DATA=true first
+# bun run db:seed
 bun run db:studio
 ```
 
@@ -131,6 +147,12 @@ bun run db:studio
 | `bun run db:seed` | Explicitly run the guarded fictional seed. |
 | `bun run db:studio` | Inspect records in Prisma's database UI. |
 | `bun run typecheck` / `bun test` | Check TypeScript and the focused foundation tests. |
+| `bun run access:bootstrap` | Add baseline roles/permissions and grants; creates no users. |
+| `bun run access:initial-admin --email verified@example.test` | Promote an existing verified account once in local development; MFA enrollment is still required. |
+| `bun run test:auth:integration` | Real HTTP/PostgreSQL auth and permission tests in a temporary isolated database. |
+| `bun run test:workflows:integration` | Real organization/registration/review/file workflow tests in isolated temporary PostgreSQL/storage. |
+| `bun scripts/verify-auth-setup.ts` | Read-only local auth HTTP, schema, access configuration and user-count checks. |
+| `bun scripts/verify-workflows-setup.ts` | Read-only Stage 4 column/account/business counts and current scan-mode check. |
 
 The initial SQL already exists; use deploy for first setup. Do not create a second initial migration. If starting a separate brand-new project without committed migrations, the equivalent development command is `bun run db:migrate --name initial --create-only`, followed by SQL review and `bun run db:migrate`.
 
@@ -142,7 +164,7 @@ bun run dev
 Invoke-RestMethod http://localhost:5000/health
 ```
 
-The response is `{"status":"ok","service":"dpms-backend"}`. It confirms the HTTP process, not database readiness. `bun run start` runs without file watching. Unknown paths return JSON 404; invalid JSON returns 400. Business routes and `/api/auth` do not exist yet.
+The response is `{"status":"ok","service":"dpms-backend"}`. It confirms the HTTP process, not database readiness. `/api/auth/ok` confirms auth liveness. `/api/me` requires a real session. `bun run start` runs without file watching. Auth/access and first-admin instructions are in [authentication.md](docs/authentication.md); real organization/registration/upload/review contracts are in [the Stage 4 guide](docs/organizations-registration.md). Certificate/complaint/compliance/finance APIs remain later stages.
 
 ## Development accounts
 
@@ -155,7 +177,7 @@ After a successful seed, all four accounts use `DpmsDemo2026!Local`:
 | DPA officer | officer@dpms.example |
 | System administrator | admin@dpms.example |
 
-The seed calls Better Auth's supported `hashPassword`, then inserts a provider `credential` Account linked to User. It creates no plaintext credential records or predictable verification codes. It intentionally leaves 2FA disabled until each account enrolls through the future auth plugin. These are database test credentials, usable through Better Auth after the next phase implements the handler; they do **not** log into today's mock frontend. Existing seed passwords are preserved on rerun. The schema/default seed IDs are stable, and seed references use a separate `DEMO-` prefix.
+The seed calls Better Auth's supported `hashPassword`, then inserts a provider `credential` Account linked to User. It creates no plaintext credential records or predictable verification codes. Staff must enroll and verify TOTP before privileged access. These optional test credentials work with backend auth after seeding; they do **not** log into today's mock frontend. Existing seed passwords are preserved on rerun, and seed role/permission lookups coexist with access bootstrap. Human references use a separate `DEMO-` prefix. No seed accounts have been inserted on the user's main database.
 
 The seed includes one consistent fictional organization, an issued approved registration, certificate, citizen complaint, request/reply, compliance review/corrective action, breach assessment, invoice/item/payment/receipt, policy, news, notification/preferences, contact enquiry and audit event. It seeds no fake uploaded objects or live delivery records. It does not change existing rows or delete data.
 
@@ -163,8 +185,8 @@ The seed includes one consistent fictional organization, an issued approved regi
 
 Edit `scripts/build-schema.ts`, rebuild, validate, generate a named development migration with `--create-only`, review SQL, apply, regenerate the client, then update docs/seed. Preserve custom integrity SQL and append-only triggers. Full commands and common PostgreSQL credentials, missing-database, migration, client-generation and environment errors are in [migration-guide.md](docs/migration-guide.md).
 
-Schema validation, client generation, TypeScript and isolated checks succeeded. After local credentials were configured, the initial migration was also **applied and verified on PostgreSQL 19, localhost:5433**. The database currently has **zero application rows**; seeding was not requested during migration. See the evidence in [validation-report.md](docs/validation-report.md).
+All three migrations are applied on PostgreSQL 19, localhost:5433. Schema/client/TypeScript and isolated checks passed, with real HTTP auth and Stage 4 workflow tests in fresh temporary PostgreSQL databases. No test users, business records or uploaded fixtures were placed in dpms_db. See [Stage 4 evidence](docs/stage-4-validation.md); earlier validation reports preserve the preceding checkpoints.
 
 ## Next development phase
 
-Implement Better Auth delivery/session/MFA and server permissions first, then registration reviews, certificate verification/issuance, citizen complaints, compliance/breaches and finance/notifications. Each module should add its own README, request validation and meaningful integration checks. Connect frontend services only after the backend contracts exist. Confirm legal deadlines, fees, retention, consent wording and permission matrices with the project owner before encoding them as production policy.
+Next is Stage 5: certificate eligibility, issuance, renewals and public verification. Stage 4 approval does not issue a certificate or invoice. Subsequent stages cover complaints, compliance/breaches, finance/notifications and frontend integration. Real ClamAV, production storage/SMTP, final regulatory policy and deployment proxy/shared-rate-limit configuration remain explicit environment/policy work. Keep READMEs/contracts/tests synchronized.

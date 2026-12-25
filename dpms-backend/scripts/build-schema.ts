@@ -94,6 +94,11 @@ model("Document", "Upload metadata and object storage key; no binary data", "All
 model("DocumentAttachment", "Typed foreign-key attachment to exactly one business record", "All authenticated", "Upload fields in registration, complaint, compliance, breach and DPA response screens", ["label String?"], ["@@index([documentId])"], false);
 model("AuditLog", "Append-only regulatory action metadata; no credentials or secrets", admin, "src/features/admin/screens/Admin71AuditLogOverview.tsx", ["action String", "entityType String", "entityId String", "changes Json?", "occurredAt DateTime @default(now()) @db.Timestamptz(3)"], ["@@index([entityType, entityId, occurredAt])", "@@index([actorId, occurredAt])", "@@index([organizationId, occurredAt])"], false);
 model("ReferenceCounter", "Atomic yearly human-readable reference allocation", "Internal", "Required concurrency-safe replacement for frontend count-based references", ["prefix String", "year Int", "value Int @default(0)"], ["@@unique([prefix, year])"]);
+models.find(m => m.name === "Session")!.fields.push("mfaVerifiedAt DateTime? @db.Timestamptz(3)");
+models.find(m => m.name === "Organization")!.fields.push("revision Int @default(0)");
+models.find(m => m.name === "RegistrationApplication")!.fields.push('draft Json @default("{}")', "revision Int @default(0)");
+models.find(m => m.name === "OrganizationAmendment")!.fields.push("baseRevision Int @default(0)");
+models.find(m => m.name === "Document")!.fields.push("purpose String?");
 models.find(m => m.name === "Complaint")!.fields.push("discoveredHow String?", "ongoing Boolean?", "contactedOrganization Boolean?", "organizationContactResponse String?", "additionalComments String?");
 for (const name of ["Organization", "RegistrationApplicationVersion"]) models.find(m => m.name === name)!.fields.push("licenseIssuedAt DateTime? @db.Date", "licenseExpiresAt DateTime? @db.Date");
 // Relation builder adds explicit FK, index and an unambiguous inverse relation.
@@ -139,6 +144,7 @@ rel("PrivacyPolicy", "organization", "Organization"); rel("PrivacyPolicy", "publ
 rel("ContactEnquiry", "submittedBy", "User", true); rel("ContactEnquiry", "assignedTo", "User", true);
 rel("NotificationRecipient", "notification", "Notification"); rel("NotificationRecipient", "user", "User"); rel("CommunicationPreference", "user", "User"); rel("DeliveryRecord", "recipient", "NotificationRecipient");
 rel("Document", "uploadedBy", "User"); rel("DocumentAttachment", "document", "Document");
+rel("Document", "organization", "Organization", true); rel("Document", "application", "RegistrationApplication", true);
 for (const [f,t] of [["applicationVersion","RegistrationApplicationVersion"],["complaint","Complaint"],["complaintResponse","ComplaintResponse"],["questionResponse","QuestionResponse"],["correctiveAction","CorrectiveAction"],["breach","DataBreachReport"],["requestResponse","DpaRequestResponse"],["certificate","Certificate"],["privacyPolicy","PrivacyPolicy"],["investigationNote","InvestigationNote"]]) rel("DocumentAttachment", f, t, true);
 rel("AuditLog", "actor", "User", true); rel("AuditLog", "organization", "Organization", true);
 mkdirSync("prisma", {recursive:true}); mkdirSync("docs", {recursive:true});
@@ -149,6 +155,11 @@ function explanation(field: string, type: string): string {
   if (field === "id") return "Internal identifier. Auth IDs are Better Auth text; business IDs are UUIDs.";
   if (field.endsWith("Id")) return `Foreign key to the related ${words.slice(0,-3)} record; PostgreSQL prevents dangling links.`;
   if (field === "createdAt") return "When this row was first recorded; database defaults to now.";
+  if (field === "mfaVerifiedAt") return "Server-written proof that this session completed a TOTP or backup-code challenge. Null password-only sessions cannot gain staff privileges merely because the user enrolls MFA elsewhere.";
+  if (field === "draft") return "Mutable, schema-validated registration wizard data. Partial saves merge here; a complete validated copy becomes an immutable RegistrationApplicationVersion only on submission.";
+  if (field === "revision") return "Optimistic concurrency number. Send the last read value as expectedRevision; accepted updates increment it, and stale writes return 409.";
+  if (field === "baseRevision") return "Organization revision when an amendment was proposed. Approval checks this revision so a stale amendment cannot overwrite later accepted profile changes.";
+  if (field === "purpose") return "Registration upload category: REGISTRATION_CERTIFICATE, OPERATING_LICENSE or OTHER. Each submission requires both mandatory document categories.";
   if (field === "updatedAt") return "Last change time maintained by Prisma; raw SQL writers must set it themselves.";
   if (field === "password") return "Better Auth credential hash only; never a readable password.";
   if (field === "secret") return "Plugin-encrypted TOTP secret. Never expose through APIs or logs.";

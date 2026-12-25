@@ -4,6 +4,10 @@
 
 **Files:** `migration_lock.toml` fixes PostgreSQL as the provider. [20261226000100_initial](20261226000100_initial/README.md) contains the initial SQL. Prisma later creates one timestamped folder per change.
 
+[20261226000200_session_mfa_proof](20261226000200_session_mfa_proof/README.md) adds the nullable per-session MFA proof required by Stage 3. Both migrations are applied locally on PostgreSQL 19 at localhost:5433. No initial SQL was rewritten and no business/user records were deleted.
+
+[20261226000300_registration_workflows](20261226000300_registration_workflows/README.md) is Stage 4: drafts/revisions, document scope, uniqueness and immutable evidence/amendment guards. All three migrations are now applied on that server. `migrate status` reports up to date; no business/user seed was run.
+
 **Workflow:** Review committed SQL → select intended DATABASE_URL → run `bun run db:deploy` → inspect `bunx prisma migrate status`. Prisma records applied migrations in `_prisma_migrations`. The schema file alone does not apply changes.
 
 **Database relationships:** The initial SQL creates every model relation and additional organization/version/currency integrity rules. It preserves history through foreign keys and triggers. It contains no demo user rows or real secrets.

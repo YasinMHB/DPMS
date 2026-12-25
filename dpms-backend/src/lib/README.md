@@ -4,6 +4,8 @@
 
 **Files:** `prisma.ts` creates one lazy Prisma client and disconnects it safely. `references.ts` allocates unique human references atomically using ReferenceCounter. `certificates.ts` computes effective expiry/status without writing a stale EXPIRED flag.
 
+`workflows.ts` supplies Stage 4's serializable transaction wrapper, transaction-aware organization membership checks, independent-reviewer conflict check, safe audit writes, registration notification fan-out and bounded pagination. Pass the active transaction client to helpers so business changes/history/audit either commit together or roll back together. Audit callers supply only approved identifiers, field names and statuses, never full bodies, invitation tokens or file contents. In-app notifications are stored now; external event delivery remains Stage 8.
+
 **Workflow:** A service obtains `getPrisma()`, opens a transaction, allocates a reference and inserts its record/history together. Certificate projections compute status on read. App shutdown disconnects the shared client.
 
 **Database relationships:** ReferenceCounter has a unique `(prefix, year)` pair. Certificate points to Organization, RegistrationApplication and issuing User. The helper does not enforce issuance eligibility; that belongs in the future certificate service transaction.

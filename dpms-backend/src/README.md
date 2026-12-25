@@ -2,16 +2,18 @@
 
 **Purpose:** Run the HTTP foundation and share infrastructure for future portal APIs.
 
-**Files:** `app.ts` configures Express, CORS, security headers, a bounded JSON parser, `/health`, 404 and safe error responses. `server.ts` listens on PORT and closes the server/client on shutdown. [config](config/README.md) reads environment/database settings, [lib](lib/README.md) holds shared query/helpers, [modules](modules/README.md) contains auth preparation. `generated/prisma` is compiler output, recreated by `bun run db:generate` and ignored in Git.
+**Files:** `app.ts` configures Express, CORS, security headers, `/health`, Better Auth before the JSON parser, access routes and safe errors. It exports a dependency-injectable `createApp` for isolated tests. `server.ts` validates auth settings, listens on PORT and closes server/client on shutdown. [config](config/README.md) reads environment/database/auth-mail settings, [lib](lib/README.md) holds shared helpers, and [modules](modules/README.md) contains implemented auth/access workflows. `generated/prisma` is ignored compiler output, recreated by `bun run db:generate`.
+
+Stage 4 adds organization, registration and document routers behind shared [session/origin middleware](middleware/README.md). `createApp` accepts optional injected document/mail adapters for isolated tests; runtime uses private local storage and configured scanning/mail. The server also validates document settings before listening. Raw uploads use bounded application/octet-stream parsing on their own route; the global JSON parser does not consume them.
 
 **Workflow:** `bun run dev` executes server → app → configuration. A health request returns JSON without creating a DB client. Future API services obtain the shared client only when needed. Shutdown stops new requests before disconnecting the client.
 
-**Database relationships:** The app itself does not query a model yet; future module services will use the model ownership/permission relationships documented in [database-design](../docs/database-design.md).
+**Database relationships:** Auth/access routes use User, Account, Session, Verification, TwoFactor, global roles/permissions, memberships and AuditLog. The app delegates these relationships to modules; future business APIs reuse their guards.
 
 **Frontend:** All four portals will call the same backend. CORS permits only the configured frontend origin. CORS is a browser policy, not authentication or permission enforcement.
 
 **Example/use:** Run `bun run dev` from the backend root, then `Invoke-RestMethod http://localhost:5000/health`. This checks the process, not whether a fictional complaint exists or PostgreSQL is connected.
 
-**Future integration:** Mount authenticated routes and Better Auth in the next phase. Review Better Auth's Express integration/body-parser ordering before mounting it. Add middleware only when implemented and documented.
+**Future integration:** Better Auth is mounted at `/api/auth/{*splat}` using Express 5 syntax, before the body parser. Server-owned client-IP headers cannot be supplied by a caller. Stage 4 routes are implemented; Stage 5 adds certificate workflows behind the same authorization boundary. Configure trusted proxies deliberately before deployment; the current app trusts direct socket addresses only.
 
 **How to modify:** Change app setup in `app.ts`, listener/lifecycle in `server.ts`, and business behavior inside a documented module. Run `bun run typecheck` and `bun test` after meaningful foundation changes.

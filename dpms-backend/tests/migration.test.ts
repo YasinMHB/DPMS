@@ -1,12 +1,15 @@
 import { test, expect } from "bun:test";
 import { PGlite } from "@electric-sql/pglite";
-import { readFileSync } from "node:fs";
+import { readFileSync,readdirSync,existsSync } from "node:fs";
 
 test("initial migration creates tables and enforces regulatory constraints in isolated PostgreSQL", async () => {
   // Embedded PostgreSQL WASM, in memory. Never connects to localhost or DATABASE_URL.
   const db = new PGlite();
   try {
-    await db.exec(readFileSync("prisma/migrations/20261226000100_initial/migration.sql", "utf8"));
+    for(const directory of readdirSync("prisma/migrations").sort()){
+      const file=`prisma/migrations/${directory}/migration.sql`;
+      if(existsSync(file))await db.exec(readFileSync(file,"utf8"));
+    }
     const result = await db.query<{ count: number }>("SELECT count(*)::int AS count FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE'");
     expect(result.rows[0].count).toBe(56);
     await db.exec(`

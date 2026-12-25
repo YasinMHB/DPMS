@@ -247,6 +247,7 @@ model Session {
   userAgent String?
   createdAt DateTime @default(now()) @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  mfaVerifiedAt DateTime? @db.Timestamptz(3)
   userId String
   user User @relation("Session_user", fields: [userId], references: [id], onDelete: Cascade)
   @@index([userId])
@@ -373,6 +374,7 @@ model Organization {
   archivedAt DateTime? @db.Timestamptz(3)
   createdAt DateTime @default(now()) @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  revision Int @default(0)
   licenseIssuedAt DateTime? @db.Date
   licenseExpiresAt DateTime? @db.Date
   organizationContact_organization OrganizationContact[] @relation("OrganizationContact_organization")
@@ -388,6 +390,7 @@ model Organization {
   dpaRequest_organization DpaRequest[] @relation("DpaRequest_organization")
   invoice_organization Invoice[] @relation("Invoice_organization")
   privacyPolicy_organization PrivacyPolicy[] @relation("PrivacyPolicy_organization")
+  document_organization Document[] @relation("Document_organization")
   auditLog_organization AuditLog[] @relation("AuditLog_organization")
   @@index([status, createdAt])
 }
@@ -461,6 +464,8 @@ model RegistrationApplication {
   approvedAt DateTime? @db.Timestamptz(3)
   createdAt DateTime @default(now()) @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  draft Json @default("{}")
+  revision Int @default(0)
   organizationId String @db.Uuid
   submittedById String
   reviewerId String?
@@ -474,6 +479,7 @@ model RegistrationApplication {
   certificate_application Certificate[] @relation("Certificate_application")
   dpaRequest_application DpaRequest[] @relation("DpaRequest_application")
   invoice_application Invoice[] @relation("Invoice_application")
+  document_application Document[] @relation("Document_application")
   @@index([organizationId, status])
   @@index([status, createdAt])
   @@unique([id, organizationId])
@@ -571,6 +577,7 @@ model OrganizationAmendment {
   reviewedAt DateTime? @db.Timestamptz(3)
   createdAt DateTime @default(now()) @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  baseRevision Int @default(0)
   organizationId String @db.Uuid
   requestedById String
   reviewerId String?
@@ -1266,10 +1273,17 @@ model Document {
   scanStatus String @default("PENDING")
   uploadedAt DateTime @default(now()) @db.Timestamptz(3)
   createdAt DateTime @default(now()) @db.Timestamptz(3)
+  purpose String?
   uploadedById String
+  organizationId String? @db.Uuid
+  applicationId String? @db.Uuid
   uploadedBy User @relation("Document_uploadedBy", fields: [uploadedById], references: [id], onDelete: Restrict)
   documentAttachment_document DocumentAttachment[] @relation("DocumentAttachment_document")
+  organization Organization? @relation("Document_organization", fields: [organizationId], references: [id], onDelete: Restrict)
+  application RegistrationApplication? @relation("Document_application", fields: [applicationId], references: [id], onDelete: Restrict)
   @@index([uploadedById, uploadedAt])
+  @@index([organizationId])
+  @@index([applicationId])
 }
 
 /// Typed foreign-key attachment to exactly one business record

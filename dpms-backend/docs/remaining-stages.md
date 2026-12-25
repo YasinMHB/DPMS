@@ -2,11 +2,13 @@
 
 ## Current checkpoint
 
-The frontend portal design phase and backend/schema foundation are complete. The initial migration `20261226000100_initial` is now applied to the local **PostgreSQL 19.0 server at localhost:5433**, database **dpms_db**, schema **public**. It created 56 DPMS tables plus `_prisma_migrations`. Prisma reports the database is up to date. No demo seed was requested or inserted during this migration task. The other local PostgreSQL server was not changed.
+The frontend designs, database foundation, Stage 3 auth/permissions and **Stage 4 organization/registration backend workflows are implemented**. All three migrations are applied to **PostgreSQL 19.0 at localhost:5433**, database **dpms_db**, schema **public**. There are 56 model tables; mutable drafts, revisions, scoped documents and immutable-history guards support real APIs. Access configuration remains 8 roles/25 permissions/80 grants. No user/business demo seed was run; frontend and the other PostgreSQL server are unchanged. See [Stage 4 guide](organizations-registration.md) and [validation](stage-4-validation.md).
 
 pgAdmin 4 is the management interface for this PostgreSQL server. To see the tables, expand the server registration whose connection port is **5433**, then **Databases → dpms_db → Schemas → public → Tables**. Right-click Databases/Tables and select **Refresh** if the new database/tables are not visible. Check the registration's **Properties → Connection → Port** if two server entries look similar. Table creation is complete even if the pgAdmin tree has not refreshed.
 
 ## Stage 3 — Authentication and server permissions
+
+**Status: implemented and tested locally.** Selected mail delivery is the private local outbox; SMTP support is ready but external delivery awaits provider configuration. First real administrator signup/verification/promotion is deliberately left to the owner using the documented commands. Phone/SMS and frontend wiring remain deferred. The role matrix is an explicit source-derived baseline awaiting production DPA confirmation.
 
 - Implement Better Auth Express integration, email/password signup/signin, email verification, password reset, sessions and signout.
 - Configure actual mail delivery and decide whether phone verification is required; do not use the frontend's fixed demo codes.
@@ -18,6 +20,8 @@ pgAdmin 4 is the management interface for this PostgreSQL server. To see the tab
 **Ready when:** identity, sessions, recovery, MFA and scoped permissions work through real backend requests, with no reliance on client-side role checks.
 
 ## Stage 4 — Organizations, registration and approvals
+
+**Status: implemented and integration-tested.** Setup, pending joins, invitations, memberships, contacts, preliminary profiles, immutable registration versions, reviewer assignment, information requests/replies, approval/return/rejection and amendments are available through real APIs. Private local uploads are implemented; development files remain visibly LOCAL_UNSCANNED and require acknowledgement for approval. The ClamAV protocol adapter is implemented/tested against a fixture; a real updated daemon and production storage configuration are still environment setup. No certificate/invoice or frontend connection is included in this stage.
 
 - Implement organization setup, contacts, memberships/invitations and profile access.
 - Add the six-step registration draft/submission APIs with Zod validation, immutable submitted versions, documents and unique references.
@@ -91,4 +95,4 @@ pgAdmin 4 is the management interface for this PostgreSQL server. To see the tab
 
 Each implemented module must explain its files, workflow, models/relationships, frontend screens, examples, commands and modification points in a README. Update the model reference, API contracts, migration guide and validation evidence when behavior changes. Do not mark a stage complete based solely on mock screens or prepared code.
 
-The next implementation stage is **Stage 3: Better Auth and server permissions**. No REST API module was implemented during the local migration task.
+The next implementation stage is **Stage 5: certificates and public verification**. Organization/registration APIs are complete for local Stage 4 workflows; later regulatory/finance APIs and frontend wiring remain as listed above.

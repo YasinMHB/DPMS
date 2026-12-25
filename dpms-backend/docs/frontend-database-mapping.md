@@ -126,3 +126,7 @@ The service's account-local `records` map contains wizard drafts, invitation row
 - Dates become ISO timestamps/date-only fields; money and BigInt file sizes must be serialized as strings through JSON DTOs.
 - Existing local sessions, demo code 123456 and plaintext mock credentials have no production migration path. Seed accounts use distinct example-domain emails and Better Auth hashes.
 - Selected certificate links use the certificate UUID or encoded public number directly; keep number search for the public search form.
+
+## Implemented Stage 4 contracts
+
+Organization setup/memberships/invitations/contacts and registration drafts/reviews/requests/amendments now have real APIs, documented in [organizations-registration.md](organizations-registration.md). The frontend still uses its existing mocks until Stage 9. Map mock `Administrator` to backend `Organization Administrator`. Wizard draft data now maps to `RegistrationApplication.draft`; submissions create typed immutable versions. Carry the returned revision as expectedRevision rather than using a mock counter. Replace filename-only evidence with real uploaded IDs; uploaded files must belong to the application. Registration approval does not issue certificates or invoices.

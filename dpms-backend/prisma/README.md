@@ -6,6 +6,10 @@
 
 **Workflow:** Edit the catalogue → rebuild schema/docs → validate → create/review migration → apply to the intended DB → generate client → run opt-in seed. Client generation creates code, not tables. Schema validation checks relationships, not database availability. Migration deployment creates tables; seeding creates rows.
 
+**Stage 3:** `Session.mfaVerifiedAt` is added by its own applied migration. It stores proof for the current session, separate from User.twoFactorEnabled and TwoFactor.verified. Auth session hooks set it only after a successful TOTP/backup-code challenge. Access checks reject older password-only staff sessions. The original migration remains unchanged. Access bootstrap initializes configuration without user/demo accounts; optional seed now resolves role/permission IDs by natural keys to coexist with that configuration.
+
+**Stage 4:** A third migration adds mutable application.draft, revision/baseRevision checks and registration-scoped document metadata. Submitted versions remain typed/immutable. Partial unique indexes prevent duplicate open INITIAL applications/pending invitations, and new SQL guards preserve file metadata, submitted attachments and amendment decisions. The model total stays 56. Those PostgreSQL-only rules live in the new migration, not a rewrite of initial integrity.sql. All three migrations are applied on local PostgreSQL 19.
+
 **Database relationships:** See [entity inventory](../docs/entity-inventory.md), [ER diagrams](../docs/relationships.md) and [every model/field](../docs/model-reference.md). UUIDs are internal business IDs; human references are unique separate fields. Auth IDs remain text for the adapter.
 
 **Frontend:** Models reflect actual mock records and form workflows across all four portals. A draft form allows optional values, while the future submission service must check required fields. UI states are not tables.

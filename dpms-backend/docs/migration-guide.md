@@ -2,7 +2,9 @@
 
 A migration is reviewed SQL that changes database structure. A development migration compares your schema with a development database and uses a disposable shadow database to detect drift. Deployment applies already committed SQL and does not design changes.
 
-**Current local checkpoint:** Migration `20261226000100_initial` has been applied successfully to PostgreSQL **19.0 on localhost:5433**, database `dpms_db`, schema `public`. The setup instructions below are for reproducing setup elsewhere; do not recreate the existing local database. Verify with `bunx prisma migrate status` or `bun scripts/inspect-database.ts --verify`. No seed records have been inserted.
+**Current local checkpoint:** Both `20261226000100_initial` and Stage 3's `20261226000200_session_mfa_proof` are applied to PostgreSQL **19.0 on localhost:5433**, database `dpms_db`, schema `public`. The second migration adds nullable Session.mfaVerifiedAt without deleting data. Access configuration contains 8 roles, 25 permissions and 80 grants; no user/business demo seed has run. The setup instructions below reproduce setup elsewhere; do not recreate the local database. Verify with `bunx prisma migrate status`, `bun scripts/inspect-database.ts --verify` or `bun scripts/verify-auth-setup.ts`.
+
+**Stage 4 update:** `20261226000300_registration_workflows` is also applied, so there are now three migrations. It adds drafts/revisions/document context plus partial indexes/evidence guards. Do not rerun raw SQL or edit applied migrations. `bun scripts/verify-workflows-setup.ts` checks current Stage 4 columns/counts without creating fixtures. Production scanner/storage configuration is a separate step, described in [organizations-registration.md](organizations-registration.md).
 
 ## First local setup
 
@@ -42,6 +44,7 @@ bun run db:generate
 bunx prisma migrate status
 bun run db:deploy
 bunx prisma migrate status
+bun run access:bootstrap
 psql -h localhost -p 5433 -U postgres -d dpms_db -W -c '\dt'
 ```
 
