@@ -11,6 +11,7 @@ describe("public site demo service", () => {
     const result = verifyCertificate("dpa 20260001482");
     expect(result.kind).toBe("found");
     if (result.kind === "found") expect(result.certificate.status).toBe("active");
+    expect(verifyCertificate("ver-2026-88412").kind).toBe("found");
   });
 
   it("returns the represented expired and suspended demo records", () => {

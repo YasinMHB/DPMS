@@ -23,7 +23,8 @@ export function getCertificateByNumber(number: string): DemoCertificate | undefi
 
 export function verifyCertificate(reference: string): VerificationResult {
   const normalized = reference.trim().toUpperCase();
-  const certificate = mockDatabase.certificates.find((item) => item.certificateNumber.toUpperCase() === normalized);
+  const certificate = mockDatabase.certificates.find((item) =>
+    item.certificateNumber.toUpperCase() === normalized || item.verificationReference.toUpperCase() === normalized);
   return certificate ? { kind: "found", certificate } : { kind: "invalid", reference: normalized };
 }
 

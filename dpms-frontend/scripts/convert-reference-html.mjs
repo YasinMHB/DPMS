@@ -45,11 +45,11 @@ function convertBody(folder, component) {
   const declarations = folder === "08_contact"
     ? 'const router = useRouter();\n  function handleContactSubmit(event: React.FormEvent<HTMLFormElement>) { event.preventDefault(); router.push("/contact?state=submitted"); }'
     : folder === "09_verify_certificate"
-      ? 'const router = useRouter();\n  function handleCertificateSubmit(event: React.FormEvent<HTMLFormElement>) { event.preventDefault(); const value = (document.getElementById("cert-input") as HTMLInputElement | null)?.value.trim().toUpperCase() ?? ""; const state = value.includes("2024") ? "expired" : value.includes("2025") ? "suspended" : value.includes("2026") ? "active" : "invalid"; router.push("/verify-certificate?state=loading"); window.setTimeout(() => router.push(`/verify-certificate?state=${state}`), 300); }'
+      ? 'const router = useRouter();\n  function handleCertificateSubmit(event: React.FormEvent<HTMLFormElement>) { event.preventDefault(); const value = (document.getElementById("cert-input") as HTMLInputElement | null)?.value.trim().toUpperCase() ?? ""; const result = verifyCertificate(value); router.push("/verify-certificate?state=loading"); window.setTimeout(() => router.push(result.kind === "found" ? "/verify-certificate?ref=" + encodeURIComponent(result.certificate.verificationReference) : "/verify-certificate?state=invalid"), 300); }'
       : "";
   const needsRouter = folder === "08_contact" || folder === "09_verify_certificate";
   const certificateRef = folder === "09_verify_certificate" ? "DPA 20260001482" : folder === "09b_verify_certificate_expired" ? "DPA 20240000819" : folder === "09c_verify_certificate_suspended" ? "DPA 20250001104" : null;
-  const certificateImport = certificateRef ? `import { getCertificateByNumber } from "@/services/public-site.service";\n` : "";
+  const certificateImport = certificateRef ? `import { getCertificateByNumber, verifyCertificate } from "@/services/public-site.service";\n` : "";
   const certificateLookup = certificateRef ? `const certificate = getCertificateByNumber("${certificateRef}");` : "";
   if (certificateRef) {
     for (const [literal, key] of [["Sample Financial Services Ltd.", "organizationName"], ["Sample Logistics Group", "organizationName"], ["Sample Telecom Provider", "organizationName"], ["DPA 20260001482", "certificateNumber"], ["DPA 20240000819", "certificateNumber"], ["DPA 20250001104", "certificateNumber"], ["2026-01-15", "issuedAt"], ["2024-03-01", "issuedAt"], ["2025-05-10", "issuedAt"], ["2027-01-14", "expiresAt"], ["2025-02-28", "expiresAt"], ["2026-05-09", "expiresAt"], ["VER-2026-88412", "verificationReference"], ["VER-2026-88413", "verificationReference"], ["VER-2026-88414", "verificationReference"]]) body = body.replace(`>${literal}</span>`, `>{certificate?.${key}}</span>`);
@@ -65,3 +65,5 @@ for (const [folder, component] of screens) {
 
 // The open-menu home source is a reference state for the shared React dropdown.
 fs.writeFileSync(path.join(outputRoot, "SOURCE_STATES.md"), "The original `01_home_1` and `01_home_2` files are preserved as one Home route with the exact source markup and the Portal Access dropdown implemented as React state. Contact and certificate alternate result screens are separate converted components used by their route state handlers.\n");
+await import("./normalize-portal-entry-links.mjs");
+await import("./connect-certificate-screens.mjs");

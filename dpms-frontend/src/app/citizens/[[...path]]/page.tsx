@@ -45,7 +45,7 @@ import { CitizensPortalOrganizationPrivacyPolicyNoPublishedPolicy } from "@/feat
 import { CitizensPortalSelectOrganizationLoading } from "@/features/citizens/screens/CitizensPortalSelectOrganizationLoading";
 import { CitizensPortalSelectOrganizationNoResults } from "@/features/citizens/screens/CitizensPortalSelectOrganizationNoResults";
 import { CitizensPortalSelectOrganizationNotFound } from "@/features/citizens/screens/CitizensPortalSelectOrganizationNotFound";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { mockDatabase } from "@/data/mockDatabase";
 import { CitizenInteractions } from "@/features/citizens/components/CitizenInteractions";
 import { CitizenRouteGuard } from "@/features/citizens/components/CitizenRouteGuard";
@@ -104,6 +104,8 @@ const publicRoutes = new Set(["login", "register", "verify-account", "forgot-pas
 export default async function Page({ params, searchParams }: { params: Promise<{ path?: string[] }>; searchParams: Promise<{ state?: string }> }) {
   const [{ path = [] }, query] = await Promise.all([params, searchParams]);
   let route = path.length ? path.join("/") : "login";
+    if (route === "forgot-password") redirect("/forgot-password?portal=citizen");
+  if (route === "reset-password") redirect("/reset-password?portal=citizen");
   const organization = path[0] === "organizations" && path[1]
     ? mockDatabase.organizations.find((item) => item.slug === path[1]) : undefined;
   if (path[0] === "organizations" && path.length > 1 && !organization) notFound();

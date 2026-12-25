@@ -1,36 +1,36 @@
 "use client";
+import { useCertificateVerification } from "@/features/introduction/useCertificateVerification";
+import Link from "next/link";
 /* eslint @next/next/no-html-link-for-pages: off, @next/next/no-img-element: off */
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { getCertificateByNumber } from "@/services/public-site.service";
 
 export function CertificateDefaultScreen() {
+  const handleCertificateSubmit = useCertificateVerification();
   const certificate = getCertificateByNumber("DPA 20260001482");
   const [portalOpen, setPortalOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const router = useRouter();
-  function handleCertificateSubmit(event: React.FormEvent<HTMLFormElement>) { event.preventDefault(); const value = (document.getElementById("cert-input") as HTMLInputElement | null)?.value.trim().toUpperCase() ?? ""; const state = value.includes("2024") ? "expired" : value.includes("2025") ? "suspended" : value.includes("2026") ? "active" : "invalid"; router.push("/verify-certificate?state=loading"); window.setTimeout(() => router.push(`/verify-certificate?state=${state}`), 300); }
   return <div className="min-h-[1024px] bg-light-surface text-light-on-surface font-body flex flex-col">
 
   
   <header className="sticky top-0 z-40 px-gutter-md lg:px-gutter-lg pt-gutter-md">
     <div className="max-w-7xl mx-auto bg-light-surface-card border border-light-outline-variant rounded-lg lg:rounded-full shadow-sm px-gutter-md lg:px-gutter-lg py-2.5 flex items-center justify-between gap-gutter-md">
-      <a href="/" className="flex items-center gap-gutter-sm min-w-0 lg:shrink-0">
+      <Link href="/" className="flex items-center gap-gutter-sm min-w-0 lg:shrink-0">
         <div className="w-10 h-10 rounded bg-primary-navy text-white flex items-center justify-center shrink-0"><span className="material-symbols-outlined text-headline-sm" aria-hidden="true">verified_user</span></div>
         <div className="flex flex-col">
           <span data-design-text-token="title-sm" className="font-title text-body-sm font-semibold text-primary-navy tracking-tight uppercase leading-tight lg:whitespace-nowrap">Somali Data Protection Authority</span>
           <span data-design-text-token="label-md" className="font-label text-label-md text-light-on-surface-muted uppercase tracking-wider lg:whitespace-nowrap">Public Information &amp; Services</span>
         </div>
-      </a>
+      </Link>
 
       <nav aria-label="Main navigation" className="hidden lg:flex items-center gap-gutter-md">
-        <a href="/" className="font-label text-label-lg text-light-on-surface-muted hover:text-primary-navy pb-1 border-b-2 border-transparent transition-colors duration-state-change whitespace-nowrap">Home</a>
-        <a href="/about" className="font-label text-label-lg text-light-on-surface-muted hover:text-primary-navy pb-1 border-b-2 border-transparent transition-colors duration-state-change whitespace-nowrap">About DPA</a>
-        <a href="/data-protection" className="font-label text-label-lg text-light-on-surface-muted hover:text-primary-navy pb-1 border-b-2 border-transparent transition-colors duration-state-change whitespace-nowrap">Data Protection</a>
-        <a href="/services" aria-current="page" className="font-label text-label-lg text-primary-navy border-b-2 border-teal pb-1 whitespace-nowrap">Services</a>
-        <a href="/resources" className="font-label text-label-lg text-light-on-surface-muted hover:text-primary-navy pb-1 border-b-2 border-transparent transition-colors duration-state-change whitespace-nowrap">Resources</a>
-        <a href="/news" className="font-label text-label-lg text-light-on-surface-muted hover:text-primary-navy pb-1 border-b-2 border-transparent transition-colors duration-state-change whitespace-nowrap">News &amp; Updates</a>
-        <a href="/contact" className="font-label text-label-lg text-light-on-surface-muted hover:text-primary-navy pb-1 border-b-2 border-transparent transition-colors duration-state-change whitespace-nowrap">Contact</a>
+        <Link href="/" className="font-label text-label-lg text-light-on-surface-muted hover:text-primary-navy pb-1 border-b-2 border-transparent transition-colors duration-state-change whitespace-nowrap">Home</Link>
+        <Link href="/about" className="font-label text-label-lg text-light-on-surface-muted hover:text-primary-navy pb-1 border-b-2 border-transparent transition-colors duration-state-change whitespace-nowrap">About DPA</Link>
+        <Link href="/data-protection" className="font-label text-label-lg text-light-on-surface-muted hover:text-primary-navy pb-1 border-b-2 border-transparent transition-colors duration-state-change whitespace-nowrap">Data Protection</Link>
+        <Link href="/services" aria-current="page" className="font-label text-label-lg text-primary-navy border-b-2 border-teal pb-1 whitespace-nowrap">Services</Link>
+        <Link href="/resources" className="font-label text-label-lg text-light-on-surface-muted hover:text-primary-navy pb-1 border-b-2 border-transparent transition-colors duration-state-change whitespace-nowrap">Resources</Link>
+        <Link href="/news" className="font-label text-label-lg text-light-on-surface-muted hover:text-primary-navy pb-1 border-b-2 border-transparent transition-colors duration-state-change whitespace-nowrap">News &amp; Updates</Link>
+        <Link href="/contact" className="font-label text-label-lg text-light-on-surface-muted hover:text-primary-navy pb-1 border-b-2 border-transparent transition-colors duration-state-change whitespace-nowrap">Contact</Link>
       </nav>
 
       <div className="flex items-center gap-gutter-sm">
@@ -41,10 +41,10 @@ export function CertificateDefaultScreen() {
           </button>
           <ul role="menu" id="menu-portal-access" hidden={!portalOpen} className="absolute right-0 mt-gutter-sm w-80 bg-light-surface-card border border-light-outline-variant rounded-md shadow-lg p-gutter-sm flex flex-col gap-1 z-50">
             <li role="presentation" className="px-gutter-sm py-1"><span data-design-text-token="label-md" className="font-label text-label-md text-light-on-surface-muted uppercase tracking-wider lg:whitespace-nowrap">Choose a DPMS portal</span></li>
-            <li role="menuitem"><a href="/services#organization-portal" className="rounded hover:bg-light-surface-subtle p-gutter-sm flex items-start gap-gutter-sm"><span className="material-symbols-outlined text-light-primary bg-light-primary-tint p-2 rounded shrink-0" aria-hidden="true">corporate_fare</span><div className="flex flex-col"><span data-design-text-token="title-sm" className="font-title text-title-sm text-primary-navy">Organization Portal</span><span data-design-text-token="body-sm" className="font-body text-body-sm text-light-on-surface-muted">Data controllers &amp; processors (Login / Sign up)</span></div></a></li>
-            <li role="menuitem"><a href="/services#citizen-portal" className="rounded hover:bg-light-surface-subtle p-gutter-sm flex items-start gap-gutter-sm"><span className="material-symbols-outlined text-light-tertiary bg-light-teal-tint p-2 rounded shrink-0" aria-hidden="true">person</span><div className="flex flex-col"><span data-design-text-token="title-sm" className="font-title text-title-sm text-primary-navy">Citizen Portal</span><span data-design-text-token="body-sm" className="font-body text-body-sm text-light-on-surface-muted">Citizen services &amp; complaints (Login / Sign up)</span></div></a></li>
+            <li role="menuitem"><Link href="/organizations/login" className="rounded hover:bg-light-surface-subtle p-gutter-sm flex items-start gap-gutter-sm"><span className="material-symbols-outlined text-light-primary bg-light-primary-tint p-2 rounded shrink-0" aria-hidden="true">corporate_fare</span><div className="flex flex-col"><span data-design-text-token="title-sm" className="font-title text-title-sm text-primary-navy">Organization Portal</span><span data-design-text-token="body-sm" className="font-body text-body-sm text-light-on-surface-muted">Data controllers &amp; processors (Login / Sign up)</span></div></Link></li>
+            <li role="menuitem"><Link href="/citizens/login" className="rounded hover:bg-light-surface-subtle p-gutter-sm flex items-start gap-gutter-sm"><span className="material-symbols-outlined text-light-tertiary bg-light-teal-tint p-2 rounded shrink-0" aria-hidden="true">person</span><div className="flex flex-col"><span data-design-text-token="title-sm" className="font-title text-title-sm text-primary-navy">Citizen Portal</span><span data-design-text-token="body-sm" className="font-body text-body-sm text-light-on-surface-muted">Citizen services &amp; complaints (Login / Sign up)</span></div></Link></li>
             <li role="separator" className="border-t border-light-outline-variant my-1"></li>
-            <li role="menuitem"><a href="/services#admin-portal" className="rounded hover:bg-light-surface-subtle p-gutter-sm flex items-start gap-gutter-sm"><span className="material-symbols-outlined text-primary-navy bg-light-surface-subtle p-2 rounded shrink-0" aria-hidden="true">admin_panel_settings</span><div className="flex flex-col"><span data-design-text-token="title-sm" className="font-title text-title-sm text-primary-navy">DPMS Admin Portal</span><span data-design-text-token="body-sm" className="font-body text-body-sm text-light-on-surface-muted">Authorized DPA staff login only</span></div></a></li>
+            <li role="menuitem"><Link href="/admin/login" className="rounded hover:bg-light-surface-subtle p-gutter-sm flex items-start gap-gutter-sm"><span className="material-symbols-outlined text-primary-navy bg-light-surface-subtle p-2 rounded shrink-0" aria-hidden="true">admin_panel_settings</span><div className="flex flex-col"><span data-design-text-token="title-sm" className="font-title text-title-sm text-primary-navy">DPMS Admin Portal</span><span data-design-text-token="body-sm" className="font-body text-body-sm text-light-on-surface-muted">Authorized DPA staff login only</span></div></Link></li>
           </ul>
         </div>
         <button id="mobile-menu-btn" type="button" aria-label="Open navigation menu" aria-expanded={mobileOpen} aria-controls="mobile-nav-drawer" className="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded border border-light-outline-variant text-primary-navy hover:bg-light-surface-subtle" onClick={() => setMobileOpen((open) => !open)}>
@@ -54,18 +54,18 @@ export function CertificateDefaultScreen() {
     </div>
     <div id="mobile-nav-drawer" hidden={!mobileOpen} className="lg:hidden max-w-6xl mx-auto mt-gutter-sm bg-light-surface-card border border-light-outline-variant rounded-md shadow-md p-gutter-md">
       <nav aria-label="Mobile navigation" className="flex flex-col gap-gutter-xs">
-        <a href="/" className="px-gutter-sm py-2 rounded text-light-on-surface hover:bg-light-surface-subtle font-label text-label-lg">Home</a>
-        <a href="/about" className="px-gutter-sm py-2 rounded text-light-on-surface hover:bg-light-surface-subtle font-label text-label-lg">About DPA</a>
-        <a href="/data-protection" className="px-gutter-sm py-2 rounded text-light-on-surface hover:bg-light-surface-subtle font-label text-label-lg">Data Protection</a>
-        <a href="/services" aria-current="page" className="px-gutter-sm py-2 rounded bg-light-primary-tint text-primary-navy font-label text-label-lg">Services</a>
-        <a href="/resources" className="px-gutter-sm py-2 rounded text-light-on-surface hover:bg-light-surface-subtle font-label text-label-lg">Resources</a>
-        <a href="/news" className="px-gutter-sm py-2 rounded text-light-on-surface hover:bg-light-surface-subtle font-label text-label-lg">News &amp; Updates</a>
-        <a href="/contact" className="px-gutter-sm py-2 rounded text-light-on-surface hover:bg-light-surface-subtle font-label text-label-lg">Contact</a>
+        <Link href="/" className="px-gutter-sm py-2 rounded text-light-on-surface hover:bg-light-surface-subtle font-label text-label-lg">Home</Link>
+        <Link href="/about" className="px-gutter-sm py-2 rounded text-light-on-surface hover:bg-light-surface-subtle font-label text-label-lg">About DPA</Link>
+        <Link href="/data-protection" className="px-gutter-sm py-2 rounded text-light-on-surface hover:bg-light-surface-subtle font-label text-label-lg">Data Protection</Link>
+        <Link href="/services" aria-current="page" className="px-gutter-sm py-2 rounded bg-light-primary-tint text-primary-navy font-label text-label-lg">Services</Link>
+        <Link href="/resources" className="px-gutter-sm py-2 rounded text-light-on-surface hover:bg-light-surface-subtle font-label text-label-lg">Resources</Link>
+        <Link href="/news" className="px-gutter-sm py-2 rounded text-light-on-surface hover:bg-light-surface-subtle font-label text-label-lg">News &amp; Updates</Link>
+        <Link href="/contact" className="px-gutter-sm py-2 rounded text-light-on-surface hover:bg-light-surface-subtle font-label text-label-lg">Contact</Link>
         <div className="pt-gutter-sm mt-gutter-xs border-t border-light-outline-variant flex flex-col gap-gutter-xs" aria-label="Portal Access (Mobile)">
           <span className="px-gutter-sm font-label text-label-md text-light-on-surface-muted uppercase tracking-wider">Portal Access</span>
-          <a href="/services#organization-portal" className="px-gutter-sm py-2 rounded text-light-primary hover:bg-light-surface-subtle font-label text-label-lg">Organization Portal</a>
-          <a href="/services#citizen-portal" className="px-gutter-sm py-2 rounded text-light-tertiary hover:bg-light-surface-subtle font-label text-label-lg">Citizen Portal</a>
-          <a href="/services#admin-portal" className="px-gutter-sm py-2 rounded text-primary-navy hover:bg-light-surface-subtle font-label text-label-lg">DPMS Admin Portal (Staff)</a>
+          <Link href="/organizations/login" className="px-gutter-sm py-2 rounded text-light-primary hover:bg-light-surface-subtle font-label text-label-lg">Organization Portal</Link>
+          <Link href="/citizens/login" className="px-gutter-sm py-2 rounded text-light-tertiary hover:bg-light-surface-subtle font-label text-label-lg">Citizen Portal</Link>
+          <Link href="/admin/login" className="px-gutter-sm py-2 rounded text-primary-navy hover:bg-light-surface-subtle font-label text-label-lg">DPMS Admin Portal (Staff)</Link>
         </div>
       </nav>
     </div>
@@ -144,25 +144,25 @@ export function CertificateDefaultScreen() {
       <div className="flex flex-col gap-gutter-sm">
         <h3 data-design-text-token="title-sm" className="font-title text-title-sm text-white">Explore</h3>
         <ul className="flex flex-col gap-gutter-xs font-body text-body-sm text-primary-95">
-          <li><a href="/about" className="hover:text-white underline-offset-4 hover:underline">About the DPA</a></li>
-          <li><a href="/data-protection" className="hover:text-white underline-offset-4 hover:underline">Data Protection</a></li>
-          <li><a href="/services" className="hover:text-white underline-offset-4 hover:underline">Public Services</a></li>
-          <li><a href="/news" className="hover:text-white underline-offset-4 hover:underline">News &amp; Updates</a></li>
+          <li><Link href="/about" className="hover:text-white underline-offset-4 hover:underline">About the DPA</Link></li>
+          <li><Link href="/data-protection" className="hover:text-white underline-offset-4 hover:underline">Data Protection</Link></li>
+          <li><Link href="/services" className="hover:text-white underline-offset-4 hover:underline">Public Services</Link></li>
+          <li><Link href="/news" className="hover:text-white underline-offset-4 hover:underline">News &amp; Updates</Link></li>
         </ul>
       </div>
       <div className="flex flex-col gap-gutter-sm">
         <h3 data-design-text-token="title-sm" className="font-title text-title-sm text-white">Portals &amp; Tools</h3>
         <ul className="flex flex-col gap-gutter-xs font-body text-body-sm text-primary-95">
-          <li><a href="/verify-certificate" className="hover:text-white underline-offset-4 hover:underline">Verify a Certificate</a></li>
-          <li><a href="/resources" className="hover:text-white underline-offset-4 hover:underline">Resources &amp; FAQs</a></li>
-          <li><a href="/services#organization-portal" className="hover:text-white underline-offset-4 hover:underline">Organization Portal</a></li>
-          <li><a href="/services#citizen-portal" className="hover:text-white underline-offset-4 hover:underline">Citizen Portal</a></li>
+          <li><Link href="/verify-certificate" className="hover:text-white underline-offset-4 hover:underline">Verify a Certificate</Link></li>
+          <li><Link href="/resources" className="hover:text-white underline-offset-4 hover:underline">Resources &amp; FAQs</Link></li>
+          <li><Link href="/organizations/login" className="hover:text-white underline-offset-4 hover:underline">Organization Portal</Link></li>
+          <li><Link href="/citizens/login" className="hover:text-white underline-offset-4 hover:underline">Citizen Portal</Link></li>
         </ul>
       </div>
       <div className="flex flex-col gap-gutter-sm">
         <h3 data-design-text-token="title-sm" className="font-title text-title-sm text-white">Contact (Placeholders)</h3>
         <ul className="flex flex-col gap-gutter-xs font-body text-body-sm text-primary-95">
-          <li><a href="/contact" className="hover:text-white underline-offset-4 hover:underline">General enquiries</a></li>
+          <li><Link href="/contact" className="hover:text-white underline-offset-4 hover:underline">General enquiries</Link></li>
           <li>[Office address to be confirmed]</li>
           <li>[Telephone to be confirmed]</li>
           <li>[Email to be confirmed]</li>
@@ -173,9 +173,9 @@ export function CertificateDefaultScreen() {
       <div className="max-w-6xl mx-auto px-gutter-md lg:px-gutter-lg py-gutter-md flex flex-col sm:flex-row items-start sm:items-center justify-between gap-gutter-sm font-body text-body-sm text-primary-90">
         <span>© 2026 Somali Data Protection Authority.</span>
         <div className="flex flex-wrap items-center gap-gutter-md">
-          <a href="/data-protection" className="hover:text-white">Privacy Notice</a>
-          <a href="/resources" className="hover:text-white">Accessibility</a>
-          <a href="/resources" className="hover:text-white">Terms of Use</a>
+          <Link href="/data-protection" className="hover:text-white">Privacy Notice</Link>
+          <Link href="/resources" className="hover:text-white">Accessibility</Link>
+          <Link href="/resources" className="hover:text-white">Terms of Use</Link>
         </div>
       </div>
     </div>

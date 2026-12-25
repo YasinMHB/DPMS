@@ -7,6 +7,7 @@ import {
   updateCitizenPassword, updateCitizenPreferences, updateCitizenProfile,
 } from "@/services/citizen.service";
 import { mockDatabase } from "@/data/mockDatabase";
+import { notifyConnectedComplaint } from "@/services/portal-workflows.service";
 
 type Field = { value: string; checked?: boolean; label?: string };
 type Draft = Record<string, Field[]>;
@@ -316,6 +317,7 @@ export function CitizenInteractions({ children }: { children: ReactNode }) {
         const category = categoryFields.find((field) => field.checked)?.label ?? "Personal information shared without authorization";
         const complaint = submitCitizenComplaint(mockDatabase.organizations[Math.max(0, checkedIndex)]?.id ?? "ORG-001", category, { steps: draft, evidenceNames: demoEvidence ?? ["sms_screenshot_dec05.png"] });
         if (!complaint) { notice(target, "Sign in before submitting a complaint.", false); return; }
+        notifyConnectedComplaint();
         sessionStorage.setItem(submissionKey, complaint.reference);
         demoDraft = {};
         demoEvidence = null;
@@ -457,6 +459,23 @@ export function CitizenInteractions({ children }: { children: ReactNode }) {
     if (/^\/citizens\/complaints\/CMP-[^/]+(?:\/|$)/.test(pathname)) {
       const reference = pathname.split("/")[3];
       const complaint = getComplaintByReference(reference);
+      if (complaint && citizen?.id === complaint.citizenId && pathname === "/citizens/complaints/" + reference) {
+        const heading = root.querySelector("main h1");
+        const badge = heading?.parentElement?.querySelector("span");
+        if (badge) badge.textContent = complaint.status;
+        if (complaint.response) {
+          const panel = document.createElement("section");
+          panel.className = "bg-surface border border-outline rounded-md p-gutter-lg";
+          const title = document.createElement("h2");
+          title.className = "font-headline text-headline-sm text-navy";
+          title.textContent = "Organization response";
+          const response = document.createElement("p");
+          response.className = "font-body text-body-md text-on-surface";
+          response.textContent = complaint.response;
+          panel.append(title, response);
+          heading?.closest("section")?.after(panel);
+        }
+      }
       if (complaint && citizen?.id === complaint.citizenId && reference !== "CMP-2026-00418") {
         const organization = mockDatabase.organizations.find((item) => item.id === complaint.organizationId);
         const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);

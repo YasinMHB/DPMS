@@ -1,0 +1,386 @@
+[
+  {
+    "folder": "organization_portal_welcome",
+    "route": "login",
+    "component": "OrganizationPortalWelcome"
+  },
+  {
+    "folder": "organization_portal_welcome_password_recovery",
+    "route": "login",
+    "state": "recovery",
+    "component": "OrganizationPortalWelcomePasswordRecovery"
+  },
+  {
+    "folder": "create_organization_account",
+    "route": "register",
+    "component": "CreateOrganizationAccount"
+  },
+  {
+    "folder": "create_organization_account_validation_error",
+    "route": "register",
+    "state": "invalid",
+    "component": "CreateOrganizationAccountValidationError"
+  },
+  {
+    "folder": "create_organization_account_account_created_successfully",
+    "route": "register",
+    "state": "created",
+    "component": "CreateOrganizationAccountAccountCreatedSuccessfully"
+  },
+  {
+    "folder": "account_verification",
+    "route": "verify",
+    "component": "AccountVerification"
+  },
+  {
+    "folder": "account_verification_invalid_code",
+    "route": "verify",
+    "state": "invalid",
+    "component": "AccountVerificationInvalidCode"
+  },
+  {
+    "folder": "account_verification_verified",
+    "route": "verify",
+    "state": "verified",
+    "component": "AccountVerificationVerified"
+  },
+  {
+    "folder": "organization_setup",
+    "route": "setup",
+    "component": "OrganizationSetup"
+  },
+  {
+    "folder": "organization_setup_duplicate_organization",
+    "route": "setup",
+    "state": "duplicate",
+    "component": "OrganizationSetupDuplicateOrganization"
+  },
+  {
+    "folder": "organization_setup_join_existing_organization",
+    "route": "setup",
+    "state": "join",
+    "component": "OrganizationSetupJoinExistingOrganization"
+  },
+  {
+    "folder": "organization_setup_pending_approval",
+    "route": "setup",
+    "state": "pending",
+    "component": "OrganizationSetupPendingApproval"
+  },
+  {
+    "folder": "registration_introduction",
+    "route": "registration",
+    "component": "RegistrationIntroduction"
+  },
+  {
+    "folder": "registration_wizard_step_1",
+    "route": "registration/wizard/1",
+    "component": "RegistrationWizardStep1"
+  },
+  {
+    "folder": "registration_wizard_step_2",
+    "route": "registration/wizard/2",
+    "component": "RegistrationWizardStep2"
+  },
+  {
+    "folder": "registration_wizard_step_3",
+    "route": "registration/wizard/3",
+    "component": "RegistrationWizardStep3"
+  },
+  {
+    "folder": "registration_wizard_step_4",
+    "route": "registration/wizard/4",
+    "component": "RegistrationWizardStep4"
+  },
+  {
+    "folder": "registration_wizard_step_5",
+    "route": "registration/wizard/5",
+    "component": "RegistrationWizardStep5"
+  },
+  {
+    "folder": "registration_wizard_step_6",
+    "route": "registration/wizard/6",
+    "component": "RegistrationWizardStep6"
+  },
+  {
+    "folder": "registration_wizard_draft_saved",
+    "route": "registration/wizard/1",
+    "state": "saved",
+    "component": "RegistrationWizardDraftSaved"
+  },
+  {
+    "folder": "registration_review_confirmation",
+    "route": "registration/review",
+    "component": "RegistrationReviewConfirmation"
+  },
+  {
+    "folder": "registration_review_confirmation_submitted",
+    "route": "registration/review",
+    "state": "submitted",
+    "component": "RegistrationReviewConfirmationSubmitted"
+  },
+  {
+    "folder": "application_status_tracker",
+    "route": "registration/status",
+    "component": "ApplicationStatusTracker"
+  },
+  {
+    "folder": "application_status_tracker_approved",
+    "route": "registration/status",
+    "state": "approved",
+    "component": "ApplicationStatusTrackerApproved"
+  },
+  {
+    "folder": "application_status_tracker_more_info_required",
+    "route": "registration/status",
+    "state": "more-info",
+    "component": "ApplicationStatusTrackerMoreInfoRequired"
+  },
+  {
+    "folder": "application_status_tracker_rejected",
+    "route": "registration/status",
+    "state": "rejected",
+    "component": "ApplicationStatusTrackerRejected"
+  },
+  {
+    "folder": "additional_information_response",
+    "route": "registration/respond",
+    "component": "AdditionalInformationResponse"
+  },
+  {
+    "folder": "additional_information_response_sent",
+    "route": "registration/respond",
+    "state": "sent",
+    "component": "AdditionalInformationResponseSent"
+  },
+  {
+    "folder": "organization_dashboard",
+    "route": "dashboard",
+    "component": "OrganizationDashboard"
+  },
+  {
+    "folder": "registration_details",
+    "route": "registration/details",
+    "component": "RegistrationDetails"
+  },
+  {
+    "folder": "registration_details_request_amendment",
+    "route": "registration/details",
+    "state": "amend",
+    "component": "RegistrationDetailsRequestAmendment"
+  },
+  {
+    "folder": "registration_details_amendment_submitted",
+    "route": "registration/details",
+    "state": "submitted",
+    "component": "RegistrationDetailsAmendmentSubmitted"
+  },
+  {
+    "folder": "certificate_renewal",
+    "route": "certificate",
+    "component": "CertificateRenewal"
+  },
+  {
+    "folder": "certificate_renewal_expired",
+    "route": "certificate",
+    "state": "expired",
+    "component": "CertificateRenewalExpired"
+  },
+  {
+    "folder": "certificate_renewal_suspended",
+    "route": "certificate",
+    "state": "suspended",
+    "component": "CertificateRenewalSuspended"
+  },
+  {
+    "folder": "certificate_renewal_pending_issuance",
+    "route": "certificate",
+    "state": "pending",
+    "component": "CertificateRenewalPendingIssuance"
+  },
+  {
+    "folder": "certificate_renewal_renewal_submitted",
+    "route": "certificate",
+    "state": "submitted",
+    "component": "CertificateRenewalRenewalSubmitted"
+  },
+  {
+    "folder": "compliance_overview",
+    "route": "compliance",
+    "component": "ComplianceOverview"
+  },
+  {
+    "folder": "compliance_questionnaire",
+    "route": "compliance/questionnaire",
+    "component": "ComplianceQuestionnaire"
+  },
+  {
+    "folder": "compliance_questionnaire_draft_saved",
+    "route": "compliance/questionnaire",
+    "state": "saved",
+    "component": "ComplianceQuestionnaireDraftSaved"
+  },
+  {
+    "folder": "compliance_questionnaire_submitted",
+    "route": "compliance/questionnaire",
+    "state": "submitted",
+    "component": "ComplianceQuestionnaireSubmitted"
+  },
+  {
+    "folder": "compliance_response_review",
+    "route": "compliance/review",
+    "component": "ComplianceResponseReview"
+  },
+  {
+    "folder": "compliance_response_review_version_1.0",
+    "route": "compliance/review",
+    "state": "v1",
+    "component": "ComplianceResponseReviewVersion10"
+  },
+  {
+    "folder": "corrective_actions",
+    "route": "corrective-actions",
+    "component": "CorrectiveActions"
+  },
+  {
+    "folder": "corrective_actions_upload_evidence",
+    "route": "corrective-actions",
+    "state": "upload",
+    "component": "CorrectiveActionsUploadEvidence"
+  },
+  {
+    "folder": "complaints_overview",
+    "route": "complaints",
+    "component": "ComplaintsOverview"
+  },
+  {
+    "folder": "complaint_details",
+    "route": "complaints/details",
+    "component": "ComplaintDetails"
+  },
+  {
+    "folder": "complaint_details_response_submitted",
+    "route": "complaints/details",
+    "state": "sent",
+    "component": "ComplaintDetailsResponseSubmitted"
+  },
+  {
+    "folder": "dpa_requests_inbox",
+    "route": "requests",
+    "component": "DpaRequestsInbox"
+  },
+  {
+    "folder": "dpa_request_details_response",
+    "route": "requests/details",
+    "component": "DpaRequestDetailsResponse"
+  },
+  {
+    "folder": "dpa_request_details_response_sent",
+    "route": "requests/details",
+    "state": "sent",
+    "component": "DpaRequestDetailsResponseSent"
+  },
+  {
+    "folder": "data_breach_reporting_overview",
+    "route": "breaches",
+    "component": "DataBreachReportingOverview"
+  },
+  {
+    "folder": "report_data_breach",
+    "route": "breaches/report",
+    "component": "ReportDataBreach"
+  },
+  {
+    "folder": "report_data_breach_submitted",
+    "route": "breaches/report",
+    "state": "submitted",
+    "component": "ReportDataBreachSubmitted"
+  },
+  {
+    "folder": "breach_incident_details",
+    "route": "breaches/details",
+    "component": "BreachIncidentDetails"
+  },
+  {
+    "folder": "finance_payments_overview",
+    "route": "payments",
+    "component": "FinancePaymentsOverview"
+  },
+  {
+    "folder": "invoice_details",
+    "route": "payments/invoice",
+    "component": "InvoiceDetails"
+  },
+  {
+    "folder": "payment_interface",
+    "route": "payments/checkout",
+    "component": "PaymentInterface"
+  },
+  {
+    "folder": "payment_interface_failed",
+    "route": "payments/checkout",
+    "state": "failed",
+    "component": "PaymentInterfaceFailed"
+  },
+  {
+    "folder": "payment_interface_processing",
+    "route": "payments/checkout",
+    "state": "processing",
+    "component": "PaymentInterfaceProcessing"
+  },
+  {
+    "folder": "payment_interface_succeeded",
+    "route": "payments/checkout",
+    "state": "succeeded",
+    "component": "PaymentInterfaceSucceeded"
+  },
+  {
+    "folder": "payment_receipt",
+    "route": "payments/receipt",
+    "component": "PaymentReceipt"
+  },
+  {
+    "folder": "organization_profile_settings",
+    "route": "settings/profile",
+    "component": "OrganizationProfileSettings"
+  },
+  {
+    "folder": "users_access",
+    "route": "settings/users",
+    "component": "UsersAccess"
+  },
+  {
+    "folder": "users_access_invite_user",
+    "route": "settings/users",
+    "state": "invite",
+    "component": "UsersAccessInviteUser"
+  },
+  {
+    "folder": "users_access_invitation_sent",
+    "route": "settings/users",
+    "state": "sent",
+    "component": "UsersAccessInvitationSent"
+  },
+  {
+    "folder": "notification_preferences",
+    "route": "settings/notifications",
+    "component": "NotificationPreferences"
+  },
+  {
+    "folder": "notification_preferences_saved",
+    "route": "settings/notifications",
+    "state": "saved",
+    "component": "NotificationPreferencesSaved"
+  },
+  {
+    "folder": "account_security",
+    "route": "settings/security",
+    "component": "AccountSecurity"
+  },
+  {
+    "folder": "account_security_password_updated",
+    "route": "settings/security",
+    "state": "updated",
+    "component": "AccountSecurityPasswordUpdated"
+  }
+]

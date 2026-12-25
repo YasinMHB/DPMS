@@ -80,6 +80,11 @@ export function resetCitizenPassword(code: string, password: string): boolean {
   return true;
 }
 
+export function verifyCitizenResetCode(code: string): boolean {
+  return !!pendingCitizenId && pendingPurpose === "reset" && Date.now() <= pendingUntil &&
+    code.replace(/[\s,]/g, "") === mockDatabase.settings.demoPasswordResetCode;
+}
+
 export function logoutCitizen(): void {
   if (typeof window !== "undefined") window.sessionStorage.removeItem(sessionKey);
 }
@@ -138,7 +143,7 @@ export function searchOrganizations(query = "", type = "", sector = ""): DemoOrg
 
 export function getCitizenComplaints(citizenId?: string): DemoComplaint[] {
   const id = citizenId ?? getCurrentCitizen()?.id;
-  return mockDatabase.complaints.filter((complaint) => !id || complaint.citizenId === id);
+  return id ? mockDatabase.complaints.filter((complaint) => complaint.citizenId === id) : [];
 }
 
 export function getComplaintByReference(reference: string): DemoComplaint | undefined {

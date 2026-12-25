@@ -1,4 +1,5 @@
 "use client";
+import { CitizenSignInHeader } from "@/features/auth/PortalBrandHeader";
 /* eslint @next/next/no-html-link-for-pages: off, @next/next/no-img-element: off */
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -16,16 +17,11 @@ export function CitizenLogin() {
     <main className="w-full max-w-[460px] mx-auto my-auto">
       <div className="bg-surface border border-outline rounded-md shadow-sm p-gutter-lg sm:p-gutter-xl">
         
-        <header className="flex flex-col items-center text-center mb-gutter-lg pb-gutter-lg border-b border-outline">
-          <div className="w-12 h-12 rounded bg-navy text-on-navy flex items-center justify-center mb-gutter-sm">
-            <span className="material-symbols-outlined text-[26px]" aria-hidden="true">verified_user</span>
-          </div>
-          <p data-design-text-token="label-md" className="font-label text-label-md text-primary tracking-wide uppercase">Somali Data Protection Authority</p>
-          <h1 data-design-text-token="headline-md" className="font-headline text-headline-md text-navy mt-1">Citizens Portal Sign In</h1>
+        <CitizenSignInHeader><h1 data-design-text-token="headline-md" className="font-headline text-headline-md text-navy mt-1">Citizens Portal Sign In</h1>
           <p data-design-text-token="body-md" className="font-body text-body-md text-on-surface-muted mt-1 text-pretty">
             Access your citizen account to submit complaints, track progress, and manage preferences.
           </p>
-        </header>
+        </CitizenSignInHeader>
 
         
         <div id="auth-alert" hidden role="alert" className="mb-gutter-md rounded p-3.5 border flex items-start gap-2.5">
@@ -95,6 +91,7 @@ export function CitizenLogin() {
       <p data-design-text-token="body-sm" className="font-body text-body-sm text-on-surface-muted">
         Somali Data Protection Authority · Data Protection Management System (DPMS) · Prototype View
       </p>
+      <Link href="/" className="font-label text-label-md text-primary hover:underline">Public Website</Link>
     </footer>
   </div>
 

@@ -1,0 +1,283 @@
+[
+  {
+    "folder": "01_internal_staff_sign_in",
+    "route": "login",
+    "component": "Admin01InternalStaffSignIn"
+  },
+  {
+    "folder": "01b_staff_sign_in_validation_error",
+    "route": "login",
+    "state": "invalid",
+    "component": "Admin01bStaffSignInValidationError"
+  },
+  {
+    "folder": "01c_staff_sign_in_account_locked",
+    "route": "login",
+    "state": "locked",
+    "component": "Admin01cStaffSignInAccountLocked"
+  },
+  {
+    "folder": "01d_staff_sign_in_session_expired",
+    "route": "login",
+    "state": "expired",
+    "component": "Admin01dStaffSignInSessionExpired"
+  },
+  {
+    "folder": "02_two_factor_authentication",
+    "route": "two-factor",
+    "component": "Admin02TwoFactorAuthentication"
+  },
+  {
+    "folder": "02b_two_factor_auth_invalid_code",
+    "route": "two-factor",
+    "state": "invalid",
+    "component": "Admin02bTwoFactorAuthInvalidCode"
+  },
+  {
+    "folder": "02c_two_factor_auth_verified",
+    "route": "two-factor",
+    "state": "verified",
+    "component": "Admin02cTwoFactorAuthVerified"
+  },
+  {
+    "folder": "03_password_recovery",
+    "route": "recovery",
+    "component": "Admin03PasswordRecovery"
+  },
+  {
+    "folder": "03b_password_recovery_validation_error",
+    "route": "recovery",
+    "state": "invalid",
+    "component": "Admin03bPasswordRecoveryValidationError"
+  },
+  {
+    "folder": "03c_password_recovery_verify_code",
+    "route": "recovery",
+    "state": "code",
+    "component": "Admin03cPasswordRecoveryVerifyCode"
+  },
+  {
+    "folder": "03d_password_recovery_set_new_password",
+    "route": "recovery",
+    "state": "password",
+    "component": "Admin03dPasswordRecoverySetNewPassword"
+  },
+  {
+    "folder": "03e_password_recovery_confirmed",
+    "route": "recovery",
+    "state": "confirmed",
+    "component": "Admin03ePasswordRecoveryConfirmed"
+  },
+  {
+    "folder": "04_access_restricted",
+    "route": "restricted",
+    "component": "Admin04AccessRestricted"
+  },
+  {
+    "folder": "05_admin_home_dashboard",
+    "route": "dashboard",
+    "component": "Admin05AdminHomeDashboard"
+  },
+  {
+    "folder": "06_organizations_directory",
+    "route": "organizations",
+    "component": "Admin06OrganizationsDirectory"
+  },
+  {
+    "folder": "07_organization_administrative_record",
+    "route": "organizations/record",
+    "component": "Admin07OrganizationAdministrativeRecord"
+  },
+  {
+    "folder": "08_organization_record_amendments",
+    "route": "organizations/amendments",
+    "component": "Admin08OrganizationRecordAmendments"
+  },
+  {
+    "folder": "09_organization_submission_approval_queue",
+    "route": "applications",
+    "component": "Admin09OrganizationSubmissionApprovalQueue"
+  },
+  {
+    "folder": "10_registration_application_review_workspace",
+    "route": "applications/review",
+    "component": "Admin10RegistrationApplicationReviewWorkspace"
+  },
+  {
+    "folder": "12_request_additional_information",
+    "route": "applications/request-info",
+    "component": "Admin12RequestAdditionalInformation"
+  },
+  {
+    "folder": "12b_request_more_info_validation_error",
+    "route": "applications/request-info",
+    "state": "invalid",
+    "component": "Admin12bRequestMoreInfoValidationError"
+  },
+  {
+    "folder": "12c_request_more_info_sent_confirmation",
+    "route": "applications/request-info",
+    "state": "sent",
+    "component": "Admin12cRequestMoreInfoSentConfirmation"
+  },
+  {
+    "folder": "15_application_decision_history",
+    "route": "applications/history",
+    "component": "Admin15ApplicationDecisionHistory"
+  },
+  {
+    "folder": "18_certificate_details_verification",
+    "route": "certificates/details",
+    "component": "Admin18CertificateDetailsVerification"
+  },
+  {
+    "folder": "19_certificate_issuance_decision_review",
+    "route": "certificates/decision",
+    "component": "Admin19CertificateIssuanceDecisionReview"
+  },
+  {
+    "folder": "19b_certificate_decision_return_missing_docs",
+    "route": "certificates/decision",
+    "state": "missing-docs",
+    "component": "Admin19bCertificateDecisionReturnMissingDocs"
+  },
+  {
+    "folder": "19c_certificate_decision_reject_application",
+    "route": "certificates/decision",
+    "state": "rejected",
+    "component": "Admin19cCertificateDecisionRejectApplication"
+  },
+  {
+    "folder": "19d_certificate_decision_hold_pending_fee",
+    "route": "certificates/decision",
+    "state": "hold",
+    "component": "Admin19dCertificateDecisionHoldPendingFee"
+  },
+  {
+    "folder": "19e_certificate_issued_confirmation",
+    "route": "certificates/decision",
+    "state": "issued",
+    "component": "Admin19eCertificateIssuedConfirmation"
+  },
+  {
+    "folder": "21_certificate_renewal_management",
+    "route": "certificates/renewals",
+    "component": "Admin21CertificateRenewalManagement"
+  },
+  {
+    "folder": "24_complaint_intake_and_review_queue",
+    "route": "complaints",
+    "component": "Admin24ComplaintIntakeAndReviewQueue"
+  },
+  {
+    "folder": "25_complaint_details_and_review_workspace",
+    "route": "complaints/review",
+    "component": "Admin25ComplaintDetailsAndReviewWorkspace"
+  },
+  {
+    "folder": "28_investigation_workspace",
+    "route": "complaints/investigation",
+    "component": "Admin28InvestigationWorkspace"
+  },
+  {
+    "folder": "33_complaint_resolution_and_closure",
+    "route": "complaints/closure",
+    "component": "Admin33ComplaintResolutionAndClosure"
+  },
+  {
+    "folder": "34_dpa_requests_overview",
+    "route": "requests",
+    "component": "Admin34DpaRequestsOverview"
+  },
+  {
+    "folder": "35_create_dpa_request",
+    "route": "requests/new",
+    "component": "Admin35CreateDpaRequest"
+  },
+  {
+    "folder": "35b_create_dpa_request_validation_error",
+    "route": "requests/new",
+    "state": "invalid",
+    "component": "Admin35bCreateDpaRequestValidationError"
+  },
+  {
+    "folder": "35c_create_dpa_request_sent_confirmation",
+    "route": "requests/new",
+    "state": "sent",
+    "component": "Admin35cCreateDpaRequestSentConfirmation"
+  },
+  {
+    "folder": "41_compliance_questionnaire_builder",
+    "route": "compliance/builder",
+    "component": "Admin41ComplianceQuestionnaireBuilder"
+  },
+  {
+    "folder": "44_compliance_submission_review",
+    "route": "compliance/review",
+    "component": "Admin44ComplianceSubmissionReview"
+  },
+  {
+    "folder": "45_corrective_action_management",
+    "route": "corrective-actions",
+    "component": "Admin45CorrectiveActionManagement"
+  },
+  {
+    "folder": "50_data_breach_assessment_workspace",
+    "route": "breaches",
+    "component": "Admin50DataBreachAssessmentWorkspace"
+  },
+  {
+    "folder": "52_finance_invoice_management",
+    "route": "finance",
+    "component": "Admin52FinanceInvoiceManagement"
+  },
+  {
+    "folder": "58_reports_centre_export",
+    "route": "reports",
+    "component": "Admin58ReportsCentreExport"
+  },
+  {
+    "folder": "61_internal_users_role_permissions",
+    "route": "users",
+    "component": "Admin61InternalUsersRolePermissions"
+  },
+  {
+    "folder": "61b_create_internal_staff_user",
+    "route": "users/new",
+    "component": "Admin61bCreateInternalStaffUser"
+  },
+  {
+    "folder": "61c_create_staff_user_validation_error",
+    "route": "users/new",
+    "state": "invalid",
+    "component": "Admin61cCreateStaffUserValidationError"
+  },
+  {
+    "folder": "61d_staff_user_created_confirmation",
+    "route": "users/new",
+    "state": "created",
+    "component": "Admin61dStaffUserCreatedConfirmation"
+  },
+  {
+    "folder": "66_admin_settings_workflow_config",
+    "route": "settings",
+    "component": "Admin66AdminSettingsWorkflowConfig"
+  },
+  {
+    "folder": "66b_admin_settings_validation_error",
+    "route": "settings",
+    "state": "invalid",
+    "component": "Admin66bAdminSettingsValidationError"
+  },
+  {
+    "folder": "66c_admin_settings_configuration_saved",
+    "route": "settings",
+    "state": "saved",
+    "component": "Admin66cAdminSettingsConfigurationSaved"
+  },
+  {
+    "folder": "71_audit_log_overview",
+    "route": "audit",
+    "component": "Admin71AuditLogOverview"
+  }
+]
