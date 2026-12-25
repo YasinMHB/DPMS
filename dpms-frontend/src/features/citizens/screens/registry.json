@@ -1,0 +1,253 @@
+[
+  {
+    "folder": "01_citizen_login",
+    "route": "login",
+    "component": "CitizenLogin"
+  },
+  {
+    "folder": "02_citizen_account_registration",
+    "route": "register",
+    "component": "CitizenAccountRegistration"
+  },
+  {
+    "folder": "03_account_verification",
+    "route": "verify-account",
+    "component": "AccountVerification"
+  },
+  {
+    "folder": "04_forgot_password",
+    "route": "forgot-password",
+    "component": "ForgotPassword"
+  },
+  {
+    "folder": "05_password_reset",
+    "route": "reset-password",
+    "component": "PasswordReset"
+  },
+  {
+    "folder": "06_citizens_dashboard",
+    "route": "dashboard",
+    "component": "CitizensDashboard"
+  },
+  {
+    "folder": "07_find_registered_organizations",
+    "route": "organizations",
+    "component": "FindRegisteredOrganizations"
+  },
+  {
+    "folder": "08_organization_public_profile",
+    "route": "organizations/banadir-telecom",
+    "component": "OrganizationPublicProfile"
+  },
+  {
+    "folder": "09_organization_privacy_policy",
+    "route": "organizations/banadir-telecom/privacy-policy",
+    "component": "OrganizationPrivacyPolicy"
+  },
+  {
+    "folder": "10_privacy_policy_library",
+    "route": "privacy-policies",
+    "component": "PrivacyPolicyLibrary"
+  },
+  {
+    "folder": "11_submit_a_complaint_introduction",
+    "route": "complaints/new",
+    "component": "SubmitAComplaintIntroduction"
+  },
+  {
+    "folder": "12_complainant_information",
+    "route": "complaints/new/complainant",
+    "component": "ComplainantInformation"
+  },
+  {
+    "folder": "13_select_organization",
+    "route": "complaints/new/organization",
+    "component": "SelectOrganization"
+  },
+  {
+    "folder": "14_complaint_category",
+    "route": "complaints/new/category",
+    "component": "ComplaintCategory"
+  },
+  {
+    "folder": "15_incident_details",
+    "route": "complaints/new/details",
+    "component": "IncidentDetails"
+  },
+  {
+    "folder": "16_impact_on_affected_person",
+    "route": "complaints/new/impact",
+    "component": "ImpactOnAffectedPerson"
+  },
+  {
+    "folder": "17_supporting_evidence",
+    "route": "complaints/new/evidence",
+    "component": "SupportingEvidence"
+  },
+  {
+    "folder": "18_requested_action",
+    "route": "complaints/new/action",
+    "component": "RequestedAction"
+  },
+  {
+    "folder": "19_declaration_and_consent",
+    "route": "complaints/new/declaration",
+    "component": "DeclarationAndConsent"
+  },
+  {
+    "folder": "20_complaint_review",
+    "route": "complaints/new/review",
+    "component": "ComplaintReview"
+  },
+  {
+    "folder": "21_submission_confirmation",
+    "route": "complaints/confirmation",
+    "component": "SubmissionConfirmation"
+  },
+  {
+    "folder": "22_my_complaints",
+    "route": "complaints",
+    "component": "MyComplaints"
+  },
+  {
+    "folder": "23_complaint_tracking_details",
+    "route": "complaints/CMP-2026-00418",
+    "component": "ComplaintTrackingDetails"
+  },
+  {
+    "folder": "24_additional_information_response",
+    "route": "complaints/CMP-2026-00418/respond",
+    "component": "AdditionalInformationResponse"
+  },
+  {
+    "folder": "25_complaint_outcome_final_feedback",
+    "route": "complaints/CMP-2026-00418/outcome",
+    "component": "ComplaintOutcomeFinalFeedback"
+  },
+  {
+    "folder": "26_notifications_center",
+    "route": "notifications",
+    "component": "NotificationsCenter"
+  },
+  {
+    "folder": "27_communication_preferences",
+    "route": "settings/notifications",
+    "component": "CommunicationPreferences"
+  },
+  {
+    "folder": "28_my_profile",
+    "route": "profile",
+    "component": "MyProfile"
+  },
+  {
+    "folder": "29_account_settings",
+    "route": "settings",
+    "component": "AccountSettings"
+  },
+  {
+    "folder": "30_help_and_frequently_asked_questions",
+    "route": "help",
+    "component": "HelpAndFrequentlyAskedQuestions"
+  },
+  {
+    "folder": "31_contact_and_support",
+    "route": "support",
+    "component": "ContactAndSupport"
+  },
+  {
+    "folder": "citizens_portal_login_invalid_credentials",
+    "route": "login",
+    "state": "invalid",
+    "component": "CitizensPortalLoginInvalidCredentials"
+  },
+  {
+    "folder": "citizens_portal_login_missing_fields",
+    "route": "login",
+    "state": "missing",
+    "component": "CitizensPortalLoginMissingFields"
+  },
+  {
+    "folder": "citizens_portal_login_service_unavailable",
+    "route": "login",
+    "state": "unavailable",
+    "component": "CitizensPortalLoginServiceUnavailable"
+  },
+  {
+    "folder": "citizens_portal_login_verification_required",
+    "route": "login",
+    "state": "verification-required",
+    "component": "CitizensPortalLoginVerificationRequired"
+  },
+  {
+    "folder": "citizens_portal_account_verification_invalid_code",
+    "route": "verify-account",
+    "state": "invalid",
+    "component": "CitizensPortalAccountVerificationInvalidCode"
+  },
+  {
+    "folder": "citizens_portal_account_verification_verified",
+    "route": "verify-account",
+    "state": "verified",
+    "component": "CitizensPortalAccountVerificationVerified"
+  },
+  {
+    "folder": "citizens_portal_find_organizations_error",
+    "route": "organizations",
+    "state": "error",
+    "component": "CitizensPortalFindOrganizationsError"
+  },
+  {
+    "folder": "citizens_portal_find_organizations_loading",
+    "route": "organizations",
+    "state": "loading",
+    "component": "CitizensPortalFindOrganizationsLoading"
+  },
+  {
+    "folder": "citizens_portal_find_organizations_no_results",
+    "route": "organizations",
+    "state": "no-results",
+    "component": "CitizensPortalFindOrganizationsNoResults"
+  },
+  {
+    "folder": "citizens_portal_my_complaints_empty",
+    "route": "complaints",
+    "state": "empty",
+    "component": "CitizensPortalMyComplaintsEmpty"
+  },
+  {
+    "folder": "citizens_portal_my_complaints_error",
+    "route": "complaints",
+    "state": "error",
+    "component": "CitizensPortalMyComplaintsError"
+  },
+  {
+    "folder": "citizens_portal_my_complaints_loading",
+    "route": "complaints",
+    "state": "loading",
+    "component": "CitizensPortalMyComplaintsLoading"
+  },
+  {
+    "folder": "citizens_portal_organization_privacy_policy_no_published_policy",
+    "route": "organizations/banadir-telecom/privacy-policy",
+    "state": "no-policy",
+    "component": "CitizensPortalOrganizationPrivacyPolicyNoPublishedPolicy"
+  },
+  {
+    "folder": "citizens_portal_select_organization_loading",
+    "route": "complaints/new/organization",
+    "state": "loading",
+    "component": "CitizensPortalSelectOrganizationLoading"
+  },
+  {
+    "folder": "citizens_portal_select_organization_no_results",
+    "route": "complaints/new/organization",
+    "state": "no-results",
+    "component": "CitizensPortalSelectOrganizationNoResults"
+  },
+  {
+    "folder": "citizens_portal_select_organization_not_found",
+    "route": "complaints/new/organization",
+    "state": "not-found",
+    "component": "CitizensPortalSelectOrganizationNotFound"
+  }
+]

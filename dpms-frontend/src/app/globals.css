@@ -1,0 +1,33 @@
+@import url("https://fonts.googleapis.com/css2?family=Radio+Canada+Big:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Red+Hat+Mono:wght@500&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+.material-symbols-outlined,.material-symbols-rounded,.material-symbols-sharp,.material-icons{display:inline-block;width:1em;height:1em;line-height:1!important;box-sizing:content-box;overflow:hidden;white-space:nowrap;direction:ltr;vertical-align:middle}
+.material-symbols-outlined{font-family:"Material Symbols Outlined";font-weight:400;font-style:normal;font-feature-settings:"liga";-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
+details summary::-webkit-details-marker{display:none}
+
+/* The Citizens Portal has its own original typography tokens. Keep its values
+   scoped so the Introduction Portal remains unchanged. */
+.citizens-portal{font-family:"PT Sans",sans-serif}
+.citizens-portal .font-display,.citizens-portal .font-headline,.citizens-portal .font-title,.citizens-portal .font-label{font-family:"Public Sans",sans-serif}
+.citizens-portal .font-body{font-family:"PT Sans",sans-serif}
+.citizens-portal .font-mono{font-family:"PT Mono",monospace}
+.citizens-portal .text-display-lg{font-size:36px;line-height:44px;letter-spacing:-.5px;font-weight:700}
+.citizens-portal .text-display-lg-mobile{font-size:28px;line-height:36px;letter-spacing:-.25px;font-weight:700}
+.citizens-portal .text-headline-lg{font-size:28px;line-height:36px;letter-spacing:-.25px;font-weight:700}
+.citizens-portal .text-headline-md{font-size:22px;line-height:30px;letter-spacing:-.15px;font-weight:600}
+.citizens-portal .text-title-lg{font-size:18px;line-height:26px;font-weight:600}
+.citizens-portal .text-title-md{font-size:16px;line-height:24px;font-weight:600}
+.citizens-portal .text-body-lg{font-size:16px;line-height:24px;font-weight:400}
+.citizens-portal .text-body-md{font-size:14px;line-height:22px;font-weight:400}
+.citizens-portal .text-body-sm{font-size:12px;line-height:18px;font-weight:400}
+.citizens-portal .text-label-lg{font-size:14px;line-height:20px;letter-spacing:0;font-weight:600}
+.citizens-portal .text-label-md{font-size:12px;line-height:16px;letter-spacing:.2px;font-weight:600}
+.citizens-portal .text-label-sm{font-size:11px;line-height:16px;letter-spacing:.3px;font-weight:600}
+.citizens-portal .text-mono-md{font-size:13px;line-height:20px;font-weight:400}
+.citizens-portal .rounded-sm{border-radius:6px}
+.citizens-portal .p-page-margin{padding:32px}
+.citizens-portal .px-page-margin{padding-left:32px;padding-right:32px}

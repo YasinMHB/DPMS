@@ -1,0 +1,1 @@
+The original `01_home_1` and `01_home_2` files are preserved as one Home route with the exact source markup and the Portal Access dropdown implemented as React state. Contact and certificate alternate result screens are separate converted components used by their route state handlers.
