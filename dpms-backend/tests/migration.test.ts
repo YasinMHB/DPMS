@@ -2,7 +2,7 @@ import { test, expect } from "bun:test";
 import { PGlite } from "@electric-sql/pglite";
 import { readFileSync,readdirSync,existsSync } from "node:fs";
 
-test("initial migration creates tables and enforces regulatory constraints in isolated PostgreSQL", async () => {
+test("committed migrations create tables and enforce regulatory constraints in isolated PostgreSQL", async () => {
   // Embedded PostgreSQL WASM, in memory. Never connects to localhost or DATABASE_URL.
   const db = new PGlite();
   try {
@@ -11,7 +11,7 @@ test("initial migration creates tables and enforces regulatory constraints in is
       if(existsSync(file))await db.exec(readFileSync(file,"utf8"));
     }
     const result = await db.query<{ count: number }>("SELECT count(*)::int AS count FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE'");
-    expect(result.rows[0].count).toBe(56);
+    expect(result.rows[0].count).toBe(62);
     await db.exec(`
       INSERT INTO "User" (id,name,email,"updatedAt") VALUES ('test-user','Demo','test@dpms.example',now());
       INSERT INTO "Organization" (id,slug,name,"updatedAt") VALUES

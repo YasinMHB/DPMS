@@ -11,7 +11,7 @@ const enums: Record<string, string[]> = {
   InvitationStatus: ["PENDING", "ACCEPTED", "REVOKED", "EXPIRED"],
   ApplicationKind: ["INITIAL", "RENEWAL"],
   ApplicationStatus: ["DRAFT", "SUBMITTED", "UNDER_REVIEW", "MORE_INFO_REQUIRED", "RETURNED", "APPROVED", "REJECTED", "PENDING_FEE", "ISSUED"],
-  CertificateStatus: ["ACTIVE", "SUSPENDED", "REVOKED"],
+  CertificateStatus: ["ACTIVE", "SUSPENDED", "REVOKED", "SUPERSEDED"],
   ComplaintStatus: ["DRAFT", "SUBMITTED", "UNDER_REVIEW", "AWAITING_INFORMATION", "INVESTIGATING", "RESOLVED", "OUTCOME_COMMUNICATED", "CLOSED", "REJECTED"],
   ComplianceStatus: ["DRAFT", "SUBMITTED", "UNDER_REVIEW", "CHANGES_REQUIRED", "APPROVED"],
   BreachReportStatus: ["DRAFT", "SUBMITTED", "UNDER_ASSESSMENT", "FOLLOW_UP_REQUIRED", "CLOSED"],
@@ -95,11 +95,34 @@ model("DocumentAttachment", "Typed foreign-key attachment to exactly one busines
 model("AuditLog", "Append-only regulatory action metadata; no credentials or secrets", admin, "src/features/admin/screens/Admin71AuditLogOverview.tsx", ["action String", "entityType String", "entityId String", "changes Json?", "occurredAt DateTime @default(now()) @db.Timestamptz(3)"], ["@@index([entityType, entityId, occurredAt])", "@@index([actorId, occurredAt])", "@@index([organizationId, occurredAt])"], false);
 model("ReferenceCounter", "Atomic yearly human-readable reference allocation", "Internal", "Required concurrency-safe replacement for frontend count-based references", ["prefix String", "year Int", "value Int @default(0)"], ["@@unique([prefix, year])"]);
 models.find(m => m.name === "Session")!.fields.push("mfaVerifiedAt DateTime? @db.Timestamptz(3)");
+models.find(m => m.name === "Certificate")!.fields.push("organizationName String?", "organizationRegistrationNumber String?", "revision Int @default(0)");
 models.find(m => m.name === "Organization")!.fields.push("revision Int @default(0)");
 models.find(m => m.name === "RegistrationApplication")!.fields.push('draft Json @default("{}")', "revision Int @default(0)");
 models.find(m => m.name === "OrganizationAmendment")!.fields.push("baseRevision Int @default(0)");
 models.find(m => m.name === "Document")!.fields.push("purpose String?");
-models.find(m => m.name === "Complaint")!.fields.push("discoveredHow String?", "ongoing Boolean?", "contactedOrganization Boolean?", "organizationContactResponse String?", "additionalComments String?");
+models.find(m => m.name === "Complaint")!.fields.push("discoveredHow String?", "ongoing Boolean?", "contactedOrganization Boolean?", "organizationContactResponse String?", "additionalComments String?", "draft Json @default(\"{}\")", "revision Int @default(0)", "categoryExplanation String?", "organizationSummary String?", "disclosedAt DateTime? @db.Timestamptz(3)", "outcomeCommunicatedAt DateTime? @db.Timestamptz(3)", "closedAt DateTime? @db.Timestamptz(3)");
+models.find(m => m.name === "ComplaintResponse")!.fields.push("source String?");
+for (const name of ["QuestionnaireVersion", "ComplianceSubmission", "CorrectiveAction", "DataBreachReport"]) models.find(m => m.name === name)!.fields.push("revision Int @default(0)");
+models.find(m => m.name === "QuestionnaireVersion")!.fields.push("title String?", "description String?", "dueAt DateTime? @db.Timestamptz(3)");
+models.find(m => m.name === "Question")!.fields.push("evidenceRequired Boolean @default(false)", "format String?");
+models.find(m => m.name === "Question")!.constraints.push("@@unique([versionId, position])");
+models.find(m => m.name === "QuestionOption")!.constraints.push("@@unique([questionId, position])");
+models.find(m => m.name === "ComplianceSubmission")!.fields.push('draft Json @default("{}")');
+models.find(m => m.name === "DataBreachReport")!.fields.push('draft Json @default("{}")', "closureSummary String?");
+models.find(m => m.name === "BreachAssessment")!.fields.push("version Int @default(1)", "basedOnRevision Int @default(0)", "organizationSummary String?");
+models.find(m => m.name === "BreachAssessment")!.constraints.push("@@unique([breachId, version])");
+for (const name of ["ComplianceSubmission", "DataBreachReport", "CorrectiveAction"]) models.find(m => m.name === name)!.constraints.push("@@unique([id, organizationId])");
+model("CorrectiveActionEvent", "Append-only remediation progress, submitted evidence and verification decisions", "Organizations, Admin", "src/features/admin/screens/Admin45CorrectiveActionManagement.tsx; src/features/organizations/screens/CorrectiveActionsUploadEvidence.tsx", ["fromStatus CorrectiveActionStatus?", "toStatus CorrectiveActionStatus", "reason String", "revision Int @default(0)"], ["@@index([actionId, createdAt])", "@@unique([actionId, revision])"], false);
+for (const name of ["Invoice", "Payment", "PrivacyPolicy", "NewsArticle", "ContactEnquiry"]) models.find(m => m.name === name)!.fields.push("revision Int @default(0)");
+models.find(m => m.name === "Payment")!.fields.push("checkoutUrl String?");
+models.find(m => m.name === "Notification")!.fields.push("externalAllowed Boolean @default(false)");
+models.find(m => m.name === "DeliveryRecord")!.fields.push("nextAttemptAt DateTime? @db.Timestamptz(3)", "leaseToken String?", "leaseUntil DateTime? @db.Timestamptz(3)");
+models.find(m => m.name === "DeliveryRecord")!.constraints.push("@@unique([recipientId, channel])", "@@unique([contactReplyId, channel])", "@@index([status, nextAttemptAt])");
+model("FeeSchedule", "Explicit approved fee version; no default legal tariff", "Admin", "src/features/admin/screens/Admin52FinanceInvoiceManagement.tsx", ["code String", "version Int", "kind ApplicationKind", "currency String @db.Char(3)", "description String", "amount Decimal @db.Decimal(18, 2)", "tax Decimal @db.Decimal(18, 2)", "approvalReference String", "status PublicationStatus @default(DRAFT)", "revision Int @default(0)", "publishedAt DateTime? @db.Timestamptz(3)"], ["@@unique([code, version])", "@@index([kind, status])"]);
+model("PaymentProviderEvent", "Verified normalized provider event; idempotent retained settlement evidence", "Internal", "Stage 8 payment adapter/reconciliation", ["provider String", "eventId String", "eventType String", "providerReference String", "refundReference String?", "amount Decimal @db.Decimal(18, 2)", "currency String @db.Char(3)", "status PaymentStatus", "occurredAt DateTime @db.Timestamptz(3)"], ["@@unique([provider, eventId])", "@@index([paymentId, createdAt])"], false);
+model("PaymentRefund", "Verified successful refund evidence; never delete original receipts", "Organizations, Admin", "src/features/organizations/screens/PaymentReceipt.tsx", ["provider String", "providerReference String", "amount Decimal @db.Decimal(18, 2)", "occurredAt DateTime @db.Timestamptz(3)"], ["@@unique([provider, providerReference])", "@@index([paymentId])"], false);
+model("ContactEnquiryReply", "Retained staff-authored response; delivery tracked separately", "Citizens, Admin", "src/features/introduction/screens/ContactScreen.tsx; src/features/citizens/screens/ContactAndSupport.tsx", ["body String"], ["@@index([enquiryId, createdAt])"], false);
+model("DeliveryAttempt", "Retained transport attempt; completed attempts are immutable", "Internal", "Stage 8 private outbox/SMTP/SMS delivery worker", ["attempt Int", "status DeliveryStatus @default(QUEUED)", "providerReference String?", "failureCode String?", "finishedAt DateTime? @db.Timestamptz(3)"], ["@@unique([deliveryId, attempt])"], false);
 for (const name of ["Organization", "RegistrationApplicationVersion"]) models.find(m => m.name === name)!.fields.push("licenseIssuedAt DateTime? @db.Date", "licenseExpiresAt DateTime? @db.Date");
 // Relation builder adds explicit FK, index and an unambiguous inverse relation.
 function rel(from: string, field: string, to: string, optional = false, unique = false, cascade = false) {
@@ -124,6 +147,7 @@ rel("ApplicationStatusHistory", "application", "RegistrationApplication"); rel("
 rel("OrganizationAmendment", "organization", "Organization"); rel("OrganizationAmendment", "requestedBy", "User"); rel("OrganizationAmendment", "reviewer", "User", true);
 rel("Certificate", "organization", "Organization"); rel("Certificate", "application", "RegistrationApplication"); rel("Certificate", "issuedBy", "User");
 rel("CertificateStatusHistory", "certificate", "Certificate"); rel("CertificateStatusHistory", "actor", "User");
+rel("Certificate", "supersededBy", "Certificate", true, true);
 rel("Complaint", "citizen", "User"); rel("Complaint", "organization", "Organization", true); rel("Complaint", "category", "ComplaintCategory", true); rel("Complaint", "assignedOfficer", "User", true);
 for (const n of ["ComplaintStatusHistory", "ComplaintResponse", "ComplaintDecision", "InvestigationNote"]) { rel(n, "complaint", "Complaint"); rel(n, n === "ComplaintStatusHistory" ? "actor" : n === "ComplaintDecision" ? "decidedBy" : "author", "User"); }
 rel("ComplaintResponse", "request", "DpaRequest", true);
@@ -142,9 +166,20 @@ rel("Invoice", "organization", "Organization"); rel("Invoice", "application", "R
 rel("InvoiceItem", "invoice", "Invoice"); rel("Payment", "invoice", "Invoice"); rel("Payment", "paidBy", "User"); rel("PaymentAttempt", "payment", "Payment"); rel("Receipt", "payment", "Payment", false, true);
 rel("PrivacyPolicy", "organization", "Organization"); rel("PrivacyPolicy", "publishedBy", "User", true); rel("NewsArticle", "author", "User");
 rel("ContactEnquiry", "submittedBy", "User", true); rel("ContactEnquiry", "assignedTo", "User", true);
-rel("NotificationRecipient", "notification", "Notification"); rel("NotificationRecipient", "user", "User"); rel("CommunicationPreference", "user", "User"); rel("DeliveryRecord", "recipient", "NotificationRecipient");
+rel("NotificationRecipient", "notification", "Notification"); rel("NotificationRecipient", "user", "User"); rel("CommunicationPreference", "user", "User"); rel("DeliveryRecord", "recipient", "NotificationRecipient", true);
 rel("Document", "uploadedBy", "User"); rel("DocumentAttachment", "document", "Document");
 rel("Document", "organization", "Organization", true); rel("Document", "application", "RegistrationApplication", true);
+rel("Document", "complaint", "Complaint", true);
+rel("ComplianceSubmission", "previous", "ComplianceSubmission", true, true);
+rel("CorrectiveActionEvent", "action", "CorrectiveAction"); rel("CorrectiveActionEvent", "actor", "User");
+rel("CorrectiveAction", "reviewer", "User", true);
+rel("FeeSchedule", "createdBy", "User"); rel("Invoice", "feeSchedule", "FeeSchedule", true);
+rel("PaymentProviderEvent", "payment", "Payment"); rel("PaymentRefund", "payment", "Payment"); rel("PaymentRefund", "event", "PaymentProviderEvent", false, true);
+rel("Notification", "organization", "Organization", true);
+rel("ContactEnquiryReply", "enquiry", "ContactEnquiry"); rel("ContactEnquiryReply", "author", "User");
+rel("DeliveryRecord", "contactReply", "ContactEnquiryReply", true); rel("DeliveryAttempt", "delivery", "DeliveryRecord");
+for (const [field,target] of [["submission","ComplianceSubmission"],["breach","DataBreachReport"],["correctiveAction","CorrectiveAction"]]) rel("Document", field, target, true);
+rel("DocumentAttachment", "correctiveActionEvent", "CorrectiveActionEvent", true);
 for (const [f,t] of [["applicationVersion","RegistrationApplicationVersion"],["complaint","Complaint"],["complaintResponse","ComplaintResponse"],["questionResponse","QuestionResponse"],["correctiveAction","CorrectiveAction"],["breach","DataBreachReport"],["requestResponse","DpaRequestResponse"],["certificate","Certificate"],["privacyPolicy","PrivacyPolicy"],["investigationNote","InvestigationNote"]]) rel("DocumentAttachment", f, t, true);
 rel("AuditLog", "actor", "User", true); rel("AuditLog", "organization", "Organization", true);
 mkdirSync("prisma", {recursive:true}); mkdirSync("docs", {recursive:true});
@@ -153,13 +188,33 @@ writeFileSync("docs/entity-inventory.md", "# Entity inventory\n\nSources are rel
 function explanation(field: string, type: string): string {
   const words = field.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase();
   if (field === "id") return "Internal identifier. Auth IDs are Better Auth text; business IDs are UUIDs.";
+  if (field === "previousId") return "Unique previous compliance attempt requiring changes. The successor has the same organization, definition and period, attempt+1, fresh evidence and its own immutable submitted answers.";
   if (field.endsWith("Id")) return `Foreign key to the related ${words.slice(0,-3)} record; PostgreSQL prevents dangling links.`;
   if (field === "createdAt") return "When this row was first recorded; database defaults to now.";
   if (field === "mfaVerifiedAt") return "Server-written proof that this session completed a TOTP or backup-code challenge. Null password-only sessions cannot gain staff privileges merely because the user enrolls MFA elsewhere.";
-  if (field === "draft") return "Mutable, schema-validated registration wizard data. Partial saves merge here; a complete validated copy becomes an immutable RegistrationApplicationVersion only on submission.";
-  if (field === "revision") return "Optimistic concurrency number. Send the last read value as expectedRevision; accepted updates increment it, and stale writes return 409.";
+  if (field === "draft") return "Schema-validated wizard data. Registration creates immutable submitted versions; complaints/breaches freeze this JSON and typed fields on submit; compliance freezes an answer array and creates typed QuestionResponse rows. Editing rules and merge/replacement semantics are workflow-specific.";
+  if (field === "revision") return "Optimistic concurrency number: send the last parent value as expectedRevision; accepted updates increment it and stale writes return 409. CorrectiveActionEvent stores that parent's resulting revision as an immutable event sequence.";
+  if (field === "approvalReference") return "Staff-entered reference to the confirmed fee policy. No legal tariff is inferred or seeded; published fee values require a new version to change.";
+  if (field === "checkoutUrl") return "Server-adapter HTTPS checkout link from an allowlisted provider origin. Never supplied as a trusted browser payment result; absent while payments are disabled.";
+  if (field === "externalAllowed") return "Explicit eligibility of a controlled notification for external delivery. Legacy/default rows are false; current scope, preference and verified destination are rechecked by the worker.";
+  if (field === "refundReference") return "Normalized provider refund identity distinct from the original charge reference; matched retained evidence prevents duplicate refund money.";
+  if (field === "leaseToken") return "Internal worker claim identifier. A completed send may update a delivery only while this lease still matches; never expose through public APIs.";
+  if (field === "leaseUntil") return "Worker lease expiry. Expired claims retain failed-attempt evidence before retry or final exhaustion; this is not a provider delivery receipt.";
+  if (field === "nextAttemptAt") return "Next eligible retry time. Null stops automatic retries; transport errors use bounded backoff and a five-attempt limit.";
+  if (field === "failureCode") return "Allowlisted safe outcome code, excluding raw transport errors, credentials, private message bodies and provider payloads.";
+  if (field === "basedOnRevision") return "Breach report revision assessed by this retained assessment. Closure requires the newest assessment to cover the latest report/follow-up state, rather than reusing findings from before a reply or reassignment.";
+  if (field === "evidenceRequired") return "Require private supporting document IDs in addition to a supplied scalar/choice answer. FILE answers use uploaded IDs as their primary value.";
+  if (field === "format") return "Optional DATE validation for a SHORT_TEXT question, accepting real YYYY-MM-DD dates without adding an eighth answer enum type.";
+  if (field === "closureSummary") return "Assigned breach reviewer-authored organization-facing closure summary, distinct from internal findings/recommendations and retained with terminal closure.";
   if (field === "baseRevision") return "Organization revision when an amendment was proposed. Approval checks this revision so a stale amendment cannot overwrite later accepted profile changes.";
-  if (field === "purpose") return "Registration upload category: REGISTRATION_CERTIFICATE, OPERATING_LICENSE or OTHER. Each submission requires both mandatory document categories.";
+  if (field === "purpose") return "Upload category scoped to its parent workflow. Registration/complaint categories remain separate from COMPLIANCE_EVIDENCE, BREACH_EVIDENCE, CORRECTIVE_EVIDENCE and REGULATORY_RESPONSE. Context, organization and record author are verified before attachment.";
+  if (field === "categoryExplanation") return "Citizen explanation required when the selected complaint category code is other. Frozen with the submitted form.";
+  if (field === "organizationSummary") return "Assigned staff-authored text explicitly approved for organization access. Complaint original citizen data/internal notes and breach internal findings/recommendations are not included automatically.";
+  if (field === "disclosedAt") return "Time an assigned independent officer disclosed the summary. Requires a known respondent and submitted sharing consent; the disclosure is retained.";
+  if (field === "outcomeCommunicatedAt") return "Explicit communication time that permits external views of a resolved decision. Recording resolution alone does not expose it.";
+  if (field === "closedAt") return "Terminal closure time after required outcome communication (complaint) or current assessment/follow-up completion (breach). Closing never overwrites retained decisions or original submissions.";
+  if (field === "source") return "Frozen complaint reply origin: CITIZEN or ORGANIZATION. Nullable for pre-workflow legacy records; never supplied as client authority.";
+  if (field === "organizationRegistrationNumber") return "Accepted organization registration number captured at certificate issuance. It stays frozen when the current profile changes; legacy rows use the best available migration snapshot.";
   if (field === "updatedAt") return "Last change time maintained by Prisma; raw SQL writers must set it themselves.";
   if (field === "password") return "Better Auth credential hash only; never a readable password.";
   if (field === "secret") return "Plugin-encrypted TOTP secret. Never expose through APIs or logs.";

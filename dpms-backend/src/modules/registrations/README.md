@@ -17,3 +17,13 @@
 **Approval boundaries:** documentsComplete is a manual completeness declaration, not an antivirus assertion. Production requires CLEAN scans. Development LOCAL_UNSCANNED evidence requires explicit reviewer acknowledgement, recorded in audit. Approval sets application APPROVED and organization REGISTERED but issues **no certificate/invoice**. Certificate eligibility, fees and issuance belong to later stages.
 
 **Modification/future:** Add fields to strict schemas, catalogue/snapshot mapping and docs together; introduce a new migration rather than editing applied ones. Preserve old versions. Renewal APIs are Stage 5. Legal deadlines, tariffs and final declaration wording are not invented by this code. Add module tests/contracts before connecting frontend services in Stage 9.
+
+## Stage 9 draft editing
+
+The live wizard uses expectedRevision/data/replace:true to replace a complete partial draft after merging the current saved draft with edited step values. This allows clearing optional fields. Existing clients default to merge behavior. Editable-status, membership, revision and selected-document checks remain enforced; submitted versions remain immutable. See [integration](../../../docs/frontend-integration.md).
+
+## Per-field registration reviews
+
+The original admin Verify/Flag controls now call `GET/POST /api/staff/registrations/:id/field-reviews`. Both require registrations.review, current-session MFA, authorized application access and an independent actor. A POST requires `{expectedRevision,field,status,notes}`; status is VERIFIED or FLAGGED and notes require 3–5000 characters. Only submitted/under-review applications are writable. Revision checking and the append-only audited write run in a serializable transaction. The event stores the submitted version ID; the read projection returns only the current version's review annotations. Resubmission therefore does not inherit verification from an older snapshot. Field marks are review annotations, not an application approval or an edit to submitted values. The original overall decision flow and its document checks remain separate.
+
+No schema migration is required: append-only AuditLog records persist these review annotations and reasons. Existing public audit projections do not expose changes. UI data binding replaces original fictional field values and false default Verified/Flagged marks, requests a reason in the existing dialog style, reloads persisted state and exposes pressed state for accessibility. The browser regression flags Legal Organization Name, refreshes to verify persistence, then verifies it before completing the ordinary approval flow.

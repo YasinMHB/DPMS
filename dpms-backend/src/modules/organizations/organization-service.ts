@@ -591,7 +591,7 @@ export class OrganizationService {
       .parse(input);
     return transaction(this.db, async (tx) => {
       const m = await organizationGuard(tx, actor, id, "organizations.manage");
-      if (m.organization.status !== "REGISTERED")
+      if (m.organization.status !== "REGISTERED" && !(await tx.registrationApplication.count({where:{organizationId:id,status:{in:["SUBMITTED","UNDER_REVIEW","APPROVED","PENDING_FEE"]}}})))
         throw new AccessError(409, "REGISTERED_PROFILE_REQUIRED");
       if (m.organization.revision !== data.expectedRevision)
         throw new AccessError(409, "STALE_REVISION");

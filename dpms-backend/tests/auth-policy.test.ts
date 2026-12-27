@@ -1,5 +1,42 @@
 import { test, expect } from "bun:test";
-import { readAuthSettings } from "../src/config/auth-env";
+import {
+  readAuthSettings,
+  developmentMfaSuspended,
+} from "../src/config/auth-env";
+test("2FA suspension is explicit and limited to development", () => {
+  expect(
+    developmentMfaSuspended({
+      NODE_ENV: "development",
+      DPMS_DEV_DISABLE_2FA: "true",
+    }),
+  ).toBe(true);
+  expect(
+    developmentMfaSuspended({
+      NODE_ENV: "development",
+      DPMS_DEV_DISABLE_2FA: "false",
+    }),
+  ).toBe(false);
+  expect(
+    developmentMfaSuspended({ NODE_ENV: "test", DPMS_DEV_DISABLE_2FA: "true" }),
+  ).toBe(false);
+  expect(
+    developmentMfaSuspended({
+      NODE_ENV: "production",
+      DPMS_DEV_DISABLE_2FA: "true",
+    }),
+  ).toBe(false);
+  expect(() =>
+    readAuthSettings({
+      NODE_ENV: "production",
+      DPMS_DEV_DISABLE_2FA: "true",
+      BETTER_AUTH_SECRET: "TestConfigurationSecretLongerThan32Characters",
+      BETTER_AUTH_URL: "https://api.dpms.example",
+      FRONTEND_URL: "https://dpms.example",
+      MAIL_TRANSPORT: "smtp",
+      SMTP_HOST: "smtp.dpms.example",
+    }),
+  ).toThrow("DPMS_DEV_DISABLE_2FA");
+});
 import {
   requireGlobalPermission,
   requireMfa,

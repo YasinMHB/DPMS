@@ -8,6 +8,10 @@ import {
   type Principal,
 } from "./access-service";
 import { PERMISSIONS, ROLE_POLICY } from "./access-policy";
+import { pageQuery } from "../../lib/workflows";
+import { randomBytes, randomUUID } from "node:crypto";
+import { hashPassword } from "better-auth/crypto";
+import { env } from "../../config/env";
 import {
   createSecurity,
   principal,
@@ -18,6 +22,193 @@ export type { AuthServices } from "../../middleware/security";
 export function accessRouter(services: () => AuthServices): Router {
   const router = Router();
   const { writeOrigin } = createSecurity(services);
+  router.get("/staff/users", async (req, res) => {
+    const actor = principal(res);
+    requireGlobalPermission(
+      actor,
+      actor.permissions.includes("users.manage")
+        ? "users.manage"
+        : "access.manage",
+    );
+    const search = z
+      .string()
+      .trim()
+      .max(200)
+      .optional()
+      .parse(req.query.search);
+    const users = await services().prisma.user.findMany({
+      where: {
+        deletedAt: null,
+        ...(search
+          ? {
+              OR: [
+                { name: { contains: search, mode: "insensitive" } },
+                { email: { contains: search, mode: "insensitive" } },
+              ],
+            }
+          : {}),
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        status: true,
+        emailVerified: true,
+        twoFactorEnabled: true,
+        department: true,
+        createdAt: true,
+        session_user: {
+          orderBy: { createdAt: "desc" },
+          take: 1,
+          select: { createdAt: true },
+        },
+        userRole_user: {
+          select: { role: { select: { id: true, name: true, scope: true } } },
+        },
+        organizationMembership_user: {
+          select: { status: true, role: { select: { name: true } } },
+        },
+      },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      ...pageQuery(req.query),
+    });
+    res.json({
+      users: users.map(({ userRole_user, session_user, organizationMembership_user, ...user }) => ({
+        ...user,
+        lastSessionAt: session_user[0]?.createdAt ?? null,
+        lastActivity: session_user[0]?.createdAt ?? null,
+        roles: userRole_user.map((x) => x.role),
+        memberships: organizationMembership_user.map(m => ({ status: m.status, role: m.role.name })),
+      })),
+    });
+  });
+  router.post("/staff/users", writeOrigin, async (req, res) => {
+    const actor = principal(res);
+    requireGlobalPermission(actor, "users.manage");
+    requireGlobalPermission(actor, "access.manage");
+    const input = z
+      .object({
+        name: z.string().trim().min(2).max(150),
+        email: z.email().transform((value) => value.trim().toLowerCase()),
+        roleId: z.uuid(),
+        department: z.string().trim().min(1).max(150),
+      })
+      .strict()
+      .parse(req.body);
+    const { prisma, auth } = services();
+    const role = await prisma.role.findFirst({
+      where: {
+        id: input.roleId,
+        scope: "GLOBAL",
+        name: { in: ["System Administrator", "Admin", "DPA Officer"] },
+      },
+    });
+    if (!role) throw new AccessError(400, "INVALID_STAFF_ROLE");
+    if (
+      await prisma.user.findUnique({
+        where: { email: input.email },
+        select: { id: true },
+      })
+    )
+      throw new AccessError(409, "ACCOUNT_ALREADY_EXISTS");
+    const userId = randomUUID();
+    const password = await hashPassword(randomBytes(48).toString("base64url"));
+    await prisma.$transaction(async (tx) => {
+      await tx.user.create({
+        data: {
+          id: userId,
+          name: input.name,
+          email: input.email,
+          department: input.department,
+          status: "PENDING_VERIFICATION",
+          emailVerified: false,
+        },
+      });
+      await tx.account.create({
+        data: {
+          id: randomUUID(),
+          userId,
+          accountId: userId,
+          providerId: "credential",
+          password,
+        },
+      });
+      await tx.userRole.create({ data: { userId, roleId: role.id } });
+      await tx.auditLog.create({
+        data: {
+          actorId: actor.user.id,
+          action: "access.internal_staff_created",
+          entityType: "User",
+          entityId: userId,
+          changes: { roleId: role.id, department: input.department },
+        },
+      });
+    });
+    let invitationPrepared = true;
+    const trusted = auth.options.trustedOrigins;
+    const frontend =
+      Array.isArray(trusted) && typeof trusted[0] === "string"
+        ? trusted[0]
+        : env.FRONTEND_URL;
+    try {
+      await auth.api.sendVerificationEmail({
+        body: { email: input.email, callbackURL: frontend + "/admin/login" },
+      });
+      await auth.api.requestPasswordReset({
+        body: {
+          email: input.email,
+          redirectTo: frontend + "/reset-password?portal=admin",
+        },
+      });
+    } catch {
+      invitationPrepared = false;
+    }
+    res
+      .status(201)
+      .json({
+        id: userId,
+        email: input.email,
+        status: "PENDING_VERIFICATION",
+        invitationPrepared,
+      });
+  });
+  router.get("/staff/reviewers", async (req, res) => {
+    const permission = z
+      .enum([
+        "registrations.review",
+        "complaints.review",
+        "compliance.review",
+        "breaches.review",
+        "contact.manage",
+      ])
+      .parse(req.query.permission);
+    requireGlobalPermission(principal(res), permission);
+    const organizationId = z.uuid().optional().parse(req.query.organizationId);
+    const reviewers = await services().prisma.user.findMany({
+      where: {
+        deletedAt: null,
+        status: "ACTIVE",
+        emailVerified: true,
+        userRole_user: {
+          some: {
+            role: {
+              scope: "GLOBAL",
+              rolePermission_role: {
+                some: { permission: { code: permission } },
+              },
+            },
+          },
+        },
+        ...(organizationId
+          ? { organizationMembership_user: { none: { organizationId } } }
+          : {}),
+      },
+      select: { id: true, name: true },
+      orderBy: [{ name: "asc" }, { id: "asc" }],
+      take: 100,
+    });
+    res.json({ reviewers });
+  });
   router.get("/me", async (_req, res) => {
     const p = principal(res);
     const memberships = await services().prisma.organizationMembership.findMany(

@@ -24,13 +24,13 @@ Official references consulted: [Prisma adapter](https://www.better-auth.com/docs
 
 ## Certificates
 
-Each issued certificate references one application, its organization and issuer. Database composite foreign keys also ensure the application and certificate belong to the same organization. A renewal is a new application with `kind=RENEWAL` and `renewalOfId` pointing to the earlier certificate. One certificate per application prevents duplicate issuance. History rows store suspension, reinstatement and revocation decisions and reasons. `CertificateStatusHistory.endsAt` is descriptive; future service transactions must explicitly reinstate a suspended certificate rather than silently toggling its state.
+Each issued certificate references one application, its organization and issuer. Database composite foreign keys also ensure the application and certificate belong to the same organization. A renewal is a new application with `kind=RENEWAL` and `renewalOfId` pointing to the earlier certificate. One certificate per application prevents duplicate issuance. History rows store suspension, reinstatement and revocation decisions and reasons. `CertificateStatusHistory.endsAt` is descriptive; service transactions explicitly reinstate a suspended certificate rather than silently toggling its state.
 
-Expiration is computed: an ACTIVE certificate whose `expiresAt <= now` is EXPIRED. SUSPENDED or REVOKED takes precedence even after expiry. This avoids stale expiration flags and preserves the mock suspended-but-past-expiry example. Use `effectiveCertificateStatus` for display and filter active directory records with both status and date. Expiry dates are exclusive instants; confirm the DPA's intended end-of-day/timezone policy before API integration.
+Expiration is computed: an ACTIVE certificate whose `expiresAt <= now` is EXPIRED. SUSPENDED, REVOKED or SUPERSEDED takes precedence even after expiry. This avoids stale expiration flags and preserves the mock suspended-but-past-expiry example. Use `effectiveCertificateStatus` for display and filter active directory records with both status and date. Expiry dates are exclusive instants; confirm the DPA's intended end-of-day/timezone policy before API integration.
 
-Future routes should support `GET /certificates/:id` for selected records and `GET /public/certificates/:certificateNumber` for verification. Both are direct indexed lookups; selecting an existing certificate never requires searching again. Public responses expose only the approved organization name, certificate number, dates and effective status. No private contacts, decisions or attachments should be returned.
+Implemented Stage 5 routes support `GET /api/certificates/:id` for selected records and `GET /api/public/certificates/:reference` for verification. Both are direct indexed lookups; selecting an existing certificate never requires searching again. Public responses expose only the approved organization name, certificate number, dates and effective status. No private contacts, decisions or attachments should be returned.
 
-Issuance must occur in a transaction only after a complete-document review, approved decision and settled required fee. The schema preserves supporting records but does not implement this cross-record business rule or fee calculation. Seed issuance is fictional. Revocation is a conservative extension requested in the brief; detailed revocation authority and appeals remain unconfirmed.
+Issuance must occur in a transaction only after a complete-document review, approved decision and settled required fee. The Stage 5 service implements cross-record eligibility with exact-decimal ledger evidence; legal fee calculation and provider reconciliation remain Stage 8. Seed issuance is fictional. Revocation is a conservative extension requested in the brief; detailed revocation authority and appeals remain unconfirmed.
 
 ## Complaints and DPA requests
 
@@ -52,7 +52,7 @@ Invoices, items, payments, provider attempts and receipts are separate records. 
 
 ## Documents, public content and communication
 
-`Document` stores name, storage key, MIME type, size, upload actor/time and scan status. `DocumentAttachment` has explicit foreign keys and exactly one business target. A file may have several authorized links. Attachment access must follow the parent record, not the storage key alone. Future upload services must enforce size/MIME limits, scan files and serve authorized signed URLs. There are no fake uploaded files in the seed.
+`Document` stores name, storage key, MIME type, size, upload actor/time and scan status. `DocumentAttachment` has explicit foreign keys and exactly one business target. A file may have several authorized links. Attachment access must follow the parent record, not the storage key alone. Implemented private upload services enforce size/MIME/scan/integrity limits and authorized binary downloads for their scoped workflows. Future storage adapters may add signed URLs only with equivalent authorization. There are no fake uploaded files in the seed.
 
 News and announcements share `NewsArticle`; policy versions use `PrivacyPolicy`. Published policies are derived, so the mock `hasPublishedPrivacyPolicy` boolean is not duplicated. Public profiles derive from approved organizations/certificates. Contact enquiries are persisted. Static FAQs, public service cards, informational pages and navigation stay in the frontend until an editing requirement exists.
 
@@ -75,7 +75,7 @@ Reference numbers are separate from UUIDs. `nextReference(tx, "CMP", 2026)` atom
 | Invitation | PENDING → ACCEPTED | PENDING → REVOKED/EXPIRED |
 | Organization | PENDING_APPROVAL → REGISTERED | RETURNED → PENDING_APPROVAL; REJECTED; REGISTERED ↔ SUSPENDED |
 | Application | DRAFT → SUBMITTED → UNDER_REVIEW → APPROVED → PENDING_FEE → ISSUED | UNDER_REVIEW → MORE_INFO_REQUIRED/RETURNED → SUBMITTED; UNDER_REVIEW → REJECTED; APPROVED → ISSUED when fee settled |
-| Certificate | ACTIVE → SUSPENDED → ACTIVE | ACTIVE/SUSPENDED → REVOKED; effective EXPIRED computed by time |
+| Certificate | ACTIVE → SUSPENDED → ACTIVE | ACTIVE/SUSPENDED → REVOKED; ACTIVE → SUPERSEDED on renewal; effective EXPIRED computed by time |
 | Complaint | DRAFT → SUBMITTED → UNDER_REVIEW → INVESTIGATING → RESOLVED → OUTCOME_COMMUNICATED → CLOSED | UNDER_REVIEW/INVESTIGATING ↔ AWAITING_INFORMATION; rejection after review |
 | Compliance | DRAFT → SUBMITTED → UNDER_REVIEW → APPROVED | CHANGES_REQUIRED → new submitted attempt, retaining old review |
 | Corrective action | OPEN → IN_PROGRESS → EVIDENCE_SUBMITTED → VERIFIED → CLOSED | Return rejected evidence to IN_PROGRESS |
@@ -84,7 +84,7 @@ Reference numbers are separate from UUIDs. `nextReference(tx, "CMP", 2026)` atom
 | Invoice | DRAFT → ISSUED → PARTIALLY_PAID → PAID | ISSUED → OVERDUE; VOID only under authorized accounting policy |
 | Payment | PENDING → PROCESSING → SUCCEEDED | PROCESSING → FAILED; new attempt on retry; SUCCEEDED → REFUNDED |
 
-Enums restrict values, not transitions. Transition rules and history writes must be enforced together in future service transactions. These are design proposals derived from the source states; no transition API exists yet.
+Enums restrict values, not transitions. Implemented Stage 3–7 services enforce their documented transitions and history transactionally, with additional SQL guards. Finance/content transitions below remain later-stage design proposals.
 
 ## Future module responsibilities
 
@@ -112,3 +112,23 @@ Stage 4 now implements organizations, registrations and registration-scoped docu
 ## Decisions awaiting confirmation
 
 Legal deadlines, fees, retention, appeal/revocation powers, publication scope, accepted upload formats and complete role permission matrices need DPA confirmation. Complaint consent wording in the source explicitly awaits final approval. There is no invented production legal policy. A null `Complaint.ongoing` represents unknown/not sure; the API should distinguish an unanswered draft from an explicit not-sure answer through submission validation if required. Two-factor enrollment, phone verification, mail/SMS delivery, workflow configuration editing, exports and production operational policy belong to later phases.
+
+
+## Stage 5 certificate implementation
+
+Accepted organization name and registration number are frozen alongside immutable dates. Revision protects decisions; supersededById links the same-organization renewal replacement. SQL guards reject identity/date edits, deletion and terminal-state transitions. Issuance is transactional and idempotent for matching expiry terms. Every non-void required invoice needs exact-decimal successful payment evidence, successful latest provider attempt and receipt; PAID flags alone cannot issue. Production also requires a provider allowlist. See [certificate guide](certificates.md). No unconfirmed tariff or official signed PDF is generated.
+
+
+## Stage 6 update
+
+Complaint.draft stores partial inputs until submission; typed submitted fields and draft are then immutable. Revision protects every case write. organizationSummary/disclosedAt record explicit consent-gated disclosure; outcomeCommunicatedAt/closedAt distinguish decisions from final communication/closure. ComplaintResponse.source freezes citizen/organization origin. Document.complaintId and purpose/author guards scope original, reply and internal evidence. Shared DpaRequest uses exactly one citizen or respondent audience for each complaint request. See [complaint rules and DTOs](complaints.md).
+
+
+## Stage 7 update
+
+QuestionnaireVersion freezes title/description/deadline and typed questions/options after publication. ComplianceSubmission freezes JSON/typed QuestionResponse records at submission; previousId links a fresh evidence-cleared attempt after CHANGES_REQUIRED. CorrectiveActionEvent is the new 57th model: append-only revision-ordered progress/evidence/verification with typed event attachments. BreachAssessment records monotonic version/basedOnRevision plus an explicit organizationSummary; internal findings stay staff-only. Closure requires current assessment provenance and no pending follow-up. Document submission/breach/corrective FKs are same-organization and purpose-bound. See [Stage 7 contracts](compliance-breaches.md).
+
+
+## Stage 8 update
+
+Stage 8 adds explicit FeeSchedule versions, immutable normalized PaymentProviderEvent/PaymentRefund evidence, original Receipt retention, net certificate funding checks, recipient-scoped notifications, alternative contact-reply delivery targets and retained DeliveryAttempt outcomes. Publication/contact/billing updates use revisions; fixed authorized exports omit private narratives/contact data and audit metadata omits arbitrary changes JSON. Current runtime has no gateway; provider/fees are deferred, private outbox selected and SMS disabled. [Contracts](finance-notifications-public.md).

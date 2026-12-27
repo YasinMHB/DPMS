@@ -1,0 +1,77 @@
+{
+  "title": "Fictional compliance questionnaire",
+  "description": "Documentation example; not an official DPA form",
+  "dueAt": null,
+  "questions": [
+    {
+      "code": "PRIVACY_LEAD",
+      "text": "Is a privacy lead designated?",
+      "type": "YES_NO",
+      "required": true
+    },
+    {
+      "code": "TRAINING",
+      "text": "Select training frequency",
+      "type": "SINGLE_CHOICE",
+      "required": true,
+      "options": [
+        {
+          "value": "annual",
+          "label": "Annual"
+        },
+        {
+          "value": "not_yet",
+          "label": "Not yet formalized"
+        }
+      ]
+    },
+    {
+      "code": "CONTROLS",
+      "text": "Select controls currently in use",
+      "type": "MULTIPLE_CHOICE",
+      "required": true,
+      "options": [
+        {
+          "value": "access",
+          "label": "Access controls"
+        },
+        {
+          "value": "mfa",
+          "label": "Multi-factor authentication"
+        }
+      ]
+    },
+    {
+      "code": "LEAD_NAME",
+      "text": "Name the privacy lead",
+      "type": "SHORT_TEXT",
+      "required": true
+    },
+    {
+      "code": "RETENTION",
+      "text": "State the retention period in months",
+      "type": "NUMBER",
+      "required": true
+    },
+    {
+      "code": "PROCESS",
+      "text": "Describe request handling",
+      "type": "LONG_TEXT",
+      "required": true
+    },
+    {
+      "code": "POLICY",
+      "text": "Upload current policy",
+      "type": "FILE",
+      "required": true
+    },
+    {
+      "code": "REVIEW_DATE",
+      "text": "Policy review date",
+      "type": "SHORT_TEXT",
+      "format": "DATE",
+      "required": false
+    }
+  ]
+}
+

@@ -120,3 +120,23 @@ The generated SQL describes Prisma-expressible structure only; the committed mig
 | Seed blocked | Check exact development opt-in, local hostname and `/dpms_db`; do not weaken the guard for production. |
 
 No reset, drop or overwrite is a routine troubleshooting step.
+
+
+## Stage 5 update
+
+All five migrations are applied on PostgreSQL 19 localhost:5433. The fourth adds SUPERSEDED separately; the fifth adds snapshots/revision/supersession and guards. No applied migration was rewritten and no business seed ran. See [Stage 5 validation](stage-5-validation.md). Earlier counts describe previous checkpoints.
+
+
+## Stage 6 update
+
+All six migrations are applied to PostgreSQL 19 localhost:5433, dpms_db. Migration 006 adds complaint metadata/document scope and integrity guards plus seven category configuration rows. It creates no accounts/cases and does not rewrite historical submissions. See [migration README](../prisma/migrations/20261226000600_complaint_workflows/README.md) and [validation](stage-6-validation.md).
+
+
+## Stage 7 update
+
+Stage 7 checkpoint: all seven migrations are applied on PostgreSQL 19 localhost:5433, dpms_db. Migration 007 adds CorrectiveActionEvent, publication/submission/evidence guards and provenance metadata. Current counts are 57 models, 136 FKs, 37 CHECKs and 31 triggers; see [validation](stage-7-validation.md). No demo/business seed was executed and no existing database was reset.
+
+
+## Stage 8 update
+
+All eight migrations are applied to PostgreSQL 19 localhost:5433, dpms_db. [Migration 008](../prisma/migrations/20261226000800_finance_notifications_public/README.md) is additive/transactional, with 62 models, 146 FKs, 48 CHECKs and 48 triggers afterward. No real fee/payment/message was seeded or sent. See [current validation](stage-8-validation.md); earlier counts are historical.

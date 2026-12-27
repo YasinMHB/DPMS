@@ -1,5 +1,6 @@
 import type { PrismaClient } from "../../generated/prisma/client";
 import type { PermissionCode } from "./access-policy";
+import { developmentMfaSuspended } from "../../config/auth-env";
 export class AccessError extends Error {
   constructor(
     public status: number,
@@ -55,9 +56,14 @@ export async function loadPrincipal(
         })
       : null;
   const mfaEnrollmentRequired =
-    staff && !(user.twoFactorEnabled && factor?.verified);
+    staff &&
+    !developmentMfaSuspended() &&
+    !(user.twoFactorEnabled && factor?.verified);
   const mfaChallengeRequired =
-    staff && !mfaEnrollmentRequired && !session?.mfaVerifiedAt;
+    staff &&
+    !developmentMfaSuspended() &&
+    !mfaEnrollmentRequired &&
+    !session?.mfaVerifiedAt;
   return {
     user,
     roles: roles.map((r) => r.name),

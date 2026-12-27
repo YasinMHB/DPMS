@@ -11,7 +11,7 @@ export class LocalDocumentStorage implements DocumentStorage {
     this.root = resolve(root);
   }
   private path(key: string) {
-    if (!/^registrations\/[a-f0-9-]{36}\/[a-f0-9-]{36}\.bin$/.test(key))
+    if (!/^(registrations|complaints|compliance|breaches|corrective-actions)\/[a-f0-9-]{36}\/[a-f0-9-]{36}\.bin$/.test(key))
       throw new Error("Invalid storage key");
     const path = resolve(this.root, key);
     if (!path.startsWith(this.root + sep))

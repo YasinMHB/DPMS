@@ -19,3 +19,31 @@ Run `bun run test:workflows:integration` explicitly. Like auth integration, it i
 **Limitations/future integration:** External SMTP and frontend wiring remain untested because no external mail provider/frontend connection was configured. Business CRUD authorization needs tests as those modules are added. The optional full business seed has not run against the user's main database. Current local deployment evidence comes from `verify-auth-setup.ts` and migration status, not merely from passing isolated tests.
 
 **How to modify:** Update checks when behavior or installed auth fields change. Do not weaken constraints just to make a fixture pass. Keep test storage isolated and never repoint tests at a real regulatory database.
+
+
+## Stage 5 update
+
+certificate-policy.test.ts checks identifier/configuration/projection rules. certificates.integration.test.ts checks real HTTP/session/MFA, transactions, payment evidence, renewals and public verification. Its explicit runner creates a uniquely named temporary local database and private files, then removes its own fixtures. Fictional payments never enter the main database. Latest: 120 integration assertions; see [validation](../docs/stage-5-validation.md).
+
+
+## Stage 6 update
+
+complaint-schema.test.ts checks partial/full declarations, conditional fields, dates, strict input and unique evidence. complaints.integration.test.ts exercises real sessions/MFA, intake, private files, staff independence, targeted replies, decisions, SQL guards and concurrent revisions in its own temporary PostgreSQL database. No fixture is inserted into dpms_db. See [Stage 6 results](../docs/stage-6-validation.md).
+
+
+## Stage 7 update
+
+regulatory-schema.test.ts validates all seven answer types, exact decimals, dates/choices/evidence and breach chronology/unknown values. regulatory.integration.test.ts checks real sessions/TOTP, frozen definitions/answers, revised attempts, corrective evidence/verification, targeted follow-up, internal/shared breach projections and closure. The explicit runner isolates/removes only its own fixtures. Default migration.test.ts now expects all 57 tables after applying every migration. See [Stage 7 results](../docs/stage-7-validation.md).
+
+
+## Stage 8 update
+
+support-schema.test.ts checks money/event/contact contracts and CSV cells. support.integration.test.ts tests fixture checkout/reconciliation/refunds through real certificate issuance, notifications/retries/lease recovery, publication, contacts and scoped reports. It uses an owned temporary database/file root; its gateway is never installed in the real runtime. Default migration checks now expect 62 models. [Stage 8 results](../docs/stage-8-validation.md).
+
+## Stage 9 frontend checks
+
+Frontend unit tests cover transport/forms and explicit demo boundaries; the backend-owned browser runner verifies actual Next/Express/PostgreSQL workflows with fictional accounts and private temporary storage. See [integration contract](../docs/frontend-integration.md) and [evidence](../docs/stage-9-validation.md). Stage 9 adds read-only staff directory projections and optional draft replacement; no schema migration.
+
+## Stage 10 acceptance
+
+`bun run test:acceptance` explicitly executes all six integration suites after baseline tests; default integration skips are not counted as acceptance passes. `bun run test:acceptance:performance` measures bounded representative query shapes against owned synthetic SQL data. `bun run test:acceptance:browser` uses the original screens with real API sessions and an adopted fictional university policy. Full [coverage, reproducible commands and limitations](../docs/stage-10-acceptance.md) distinguish automated results from human/production acceptance. Tests must not mutate/seed main dpms_db, send external mail, charge a provider or alter original frontend screen/style files.

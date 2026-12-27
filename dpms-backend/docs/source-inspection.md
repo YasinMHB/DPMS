@@ -813,3 +813,8 @@ Found **184 original HTML files** across four portals. The count includes altern
 ## Decisions
 
 Loading, invalid-code, empty-table, processing and success variants remain UI states. Reports and dashboards aggregate operational records. FAQs, service cards, headings and layout remain static. Staff workflow settings lack a confirmed persistence contract and remain deferred. No one-table-per-screen design. Original mock passwords and predictable codes are not copied into the database.
+
+
+## Stage 7 update
+
+The Stage 7 implementation maps the organization questionnaire seven types directly. The admin builder Date control uses SHORT_TEXT with format DATE; its Explanatory Response maps to LONG_TEXT, while the organization numeric input uses NUMBER. Breach discovery/count/summary/mitigation fields map to typed data, with unknown incident time/count/root cause supported. No frontend source was edited for API integration. See [implemented contracts](compliance-breaches.md).

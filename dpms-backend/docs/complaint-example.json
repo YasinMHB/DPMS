@@ -1,0 +1,37 @@
+{
+  "categoryId": "d6000000-0000-4000-8000-000000000001",
+  "reportedOrganizationName": "Unknown Example Service",
+  "organizationId": null,
+  "complainantName": "Example Citizen",
+  "complainantEmail": "citizen@example.test",
+  "complainantLocation": "Example District",
+  "preferredContact": "EMAIL",
+  "onBehalfOfAnother": false,
+  "incidentDate": "2026-01-01",
+  "awarenessDate": "2026-01-02",
+  "channels": [
+    "Email"
+  ],
+  "personalDataCategories": [
+    "Contact details"
+  ],
+  "incidentDescription": "Fictional example: contact information appeared in an unsolicited mailing.",
+  "discoveredHow": "Received an unexpected message",
+  "ongoing": false,
+  "impactTypes": [
+    "Distress"
+  ],
+  "impactDescription": "Concern about further unwanted contact.",
+  "requestedActions": [
+    "Investigate"
+  ],
+  "contactedOrganization": false,
+  "accuracyDeclaration": true,
+  "consentToProcess": true,
+  "consentToShare": false,
+  "declarantName": "Example Citizen",
+  "signature": "Example Citizen",
+  "declarationDate": "2026-01-03",
+  "documentIds": []
+}
+

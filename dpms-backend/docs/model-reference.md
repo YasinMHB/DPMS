@@ -71,6 +71,10 @@ One account shared across portals; no plain-text password.
 - `notificationRecipient_user NotificationRecipient[] @relation("NotificationRecipient_user")`
 - `communicationPreference_user CommunicationPreference[] @relation("CommunicationPreference_user")`
 - `document_uploadedBy Document[] @relation("Document_uploadedBy")`
+- `correctiveActionEvent_actor CorrectiveActionEvent[] @relation("CorrectiveActionEvent_actor")`
+- `correctiveAction_reviewer CorrectiveAction[] @relation("CorrectiveAction_reviewer")`
+- `feeSchedule_createdBy FeeSchedule[] @relation("FeeSchedule_createdBy")`
+- `contactEnquiryReply_author ContactEnquiryReply[] @relation("ContactEnquiryReply_author")`
 - `auditLog_actor AuditLog[] @relation("AuditLog_actor")`
 
 **Constraints and indexes:** `id String @id`; `email String @unique`; `phoneNumber String? @unique`. Primary keys identify rows; unique rules prevent duplicate identities or repeated version numbers. Composite uniqueness applies to the whole combination. Indexes speed the referenced lookup/list filters; they do not grant access. Regulatory foreign keys use Restrict to prevent deletion of referenced records; only disposable auth sessions and role-permission links cascade.
@@ -423,7 +427,7 @@ Current organization identity and public directory profile.
 | archivedAt | `DateTime?` | Optional | archived at; date-only fields use PostgreSQL DATE, events use timestamp with time zone. |
 | createdAt | `DateTime` | Required; has default | When this row was first recorded; database defaults to now. |
 | updatedAt | `DateTime` | Required | Last change time maintained by Prisma; raw SQL writers must set it themselves. |
-| revision | `Int` | Required; has default | Optimistic concurrency number. Send the last read value as expectedRevision; accepted updates increment it, and stale writes return 409. |
+| revision | `Int` | Required; has default | Optimistic concurrency number: send the last parent value as expectedRevision; accepted updates increment it and stale writes return 409. CorrectiveActionEvent stores that parent's resulting revision as an immutable event sequence. |
 | licenseIssuedAt | `DateTime?` | Optional | license issued at; date-only fields use PostgreSQL DATE, events use timestamp with time zone. |
 | licenseExpiresAt | `DateTime?` | Optional | license expires at; date-only fields use PostgreSQL DATE, events use timestamp with time zone. |
 
@@ -443,6 +447,7 @@ Current organization identity and public directory profile.
 - `invoice_organization Invoice[] @relation("Invoice_organization")`
 - `privacyPolicy_organization PrivacyPolicy[] @relation("PrivacyPolicy_organization")`
 - `document_organization Document[] @relation("Document_organization")`
+- `notification_organization Notification[] @relation("Notification_organization")`
 - `auditLog_organization AuditLog[] @relation("AuditLog_organization")`
 
 **Constraints and indexes:** `id String @id @default(uuid()) @db.Uuid`; `slug String @unique`; `registrationNumber String? @unique`; `@@index([status, createdAt])`. Primary keys identify rows; unique rules prevent duplicate identities or repeated version numbers. Composite uniqueness applies to the whole combination. Indexes speed the referenced lookup/list filters; they do not grant access. Regulatory foreign keys use Restrict to prevent deletion of referenced records; only disposable auth sessions and role-permission links cascade.
@@ -611,8 +616,8 @@ Registration or renewal workflow; submitted versions retained separately.
 | approvedAt | `DateTime?` | Optional | approved at; date-only fields use PostgreSQL DATE, events use timestamp with time zone. |
 | createdAt | `DateTime` | Required; has default | When this row was first recorded; database defaults to now. |
 | updatedAt | `DateTime` | Required | Last change time maintained by Prisma; raw SQL writers must set it themselves. |
-| draft | `Json` | Required; has default | Mutable, schema-validated registration wizard data. Partial saves merge here; a complete validated copy becomes an immutable RegistrationApplicationVersion only on submission. |
-| revision | `Int` | Required; has default | Optimistic concurrency number. Send the last read value as expectedRevision; accepted updates increment it, and stale writes return 409. |
+| draft | `Json` | Required; has default | Schema-validated wizard data. Registration creates immutable submitted versions; complaints/breaches freeze this JSON and typed fields on submit; compliance freezes an answer array and creates typed QuestionResponse rows. Editing rules and merge/replacement semantics are workflow-specific. |
+| revision | `Int` | Required; has default | Optimistic concurrency number: send the last parent value as expectedRevision; accepted updates increment it and stale writes return 409. CorrectiveActionEvent stores that parent's resulting revision as an immutable event sequence. |
 | organizationId | `String` | Required | Foreign key to the related organization record; PostgreSQL prevents dangling links. |
 | submittedById | `String` | Required | Foreign key to the related submitted by record; PostgreSQL prevents dangling links. |
 | reviewerId | `String?` | Optional | Foreign key to the related reviewer record; PostgreSQL prevents dangling links. |
@@ -871,9 +876,13 @@ Issued certificate with direct ID and public-number lookup.
 | expiresAt | `DateTime` | Required | expires at; date-only fields use PostgreSQL DATE, events use timestamp with time zone. |
 | createdAt | `DateTime` | Required; has default | When this row was first recorded; database defaults to now. |
 | updatedAt | `DateTime` | Required | Last change time maintained by Prisma; raw SQL writers must set it themselves. |
+| organizationName | `String?` | Optional | Organization name for this string field; see the model purpose and source form above. |
+| organizationRegistrationNumber | `String?` | Optional | Accepted organization registration number captured at certificate issuance. It stays frozen when the current profile changes; legacy rows use the best available migration snapshot. |
+| revision | `Int` | Required; has default | Optimistic concurrency number: send the last parent value as expectedRevision; accepted updates increment it and stale writes return 409. CorrectiveActionEvent stores that parent's resulting revision as an immutable event sequence. |
 | organizationId | `String` | Required | Foreign key to the related organization record; PostgreSQL prevents dangling links. |
 | applicationId | `String` | Required | Foreign key to the related application record; PostgreSQL prevents dangling links. |
 | issuedById | `String` | Required | Foreign key to the related issued by record; PostgreSQL prevents dangling links. |
+| supersededById | `String?` | Optional | Foreign key to the related superseded by record; PostgreSQL prevents dangling links. |
 
 **Relationships:**
 
@@ -882,10 +891,12 @@ Issued certificate with direct ID and public-number lookup.
 - `application RegistrationApplication @relation("Certificate_application", fields: [applicationId], references: [id], onDelete: Restrict)`
 - `issuedBy User @relation("Certificate_issuedBy", fields: [issuedById], references: [id], onDelete: Restrict)`
 - `certificateStatusHistory_certificate CertificateStatusHistory[] @relation("CertificateStatusHistory_certificate")`
+- `supersededBy Certificate? @relation("Certificate_supersededBy", fields: [supersededById], references: [id], onDelete: Restrict)`
+- `certificate_supersededBy Certificate? @relation("Certificate_supersededBy")`
 - `invoice_certificate Invoice[] @relation("Invoice_certificate")`
 - `documentAttachment_certificate DocumentAttachment[] @relation("DocumentAttachment_certificate")`
 
-**Constraints and indexes:** `id String @id @default(uuid()) @db.Uuid`; `certificateNumber String @unique`; `verificationReference String @unique`; `@@index([organizationId, expiresAt])`; `@@index([status, expiresAt])`; `@@unique([applicationId])`; `@@unique([id, organizationId])`; `@@index([issuedById])`. Primary keys identify rows; unique rules prevent duplicate identities or repeated version numbers. Composite uniqueness applies to the whole combination. Indexes speed the referenced lookup/list filters; they do not grant access. Regulatory foreign keys use Restrict to prevent deletion of referenced records; only disposable auth sessions and role-permission links cascade.
+**Constraints and indexes:** `id String @id @default(uuid()) @db.Uuid`; `certificateNumber String @unique`; `verificationReference String @unique`; `supersededById String? @unique @db.Uuid`; `@@index([organizationId, expiresAt])`; `@@index([status, expiresAt])`; `@@unique([applicationId])`; `@@unique([id, organizationId])`; `@@index([issuedById])`. Primary keys identify rows; unique rules prevent duplicate identities or repeated version numbers. Composite uniqueness applies to the whole combination. Indexes speed the referenced lookup/list filters; they do not grant access. Regulatory foreign keys use Restrict to prevent deletion of referenced records; only disposable auth sessions and role-permission links cascade.
 
 **Example record shape:**
 
@@ -899,6 +910,7 @@ Issued certificate with direct ID and public-number lookup.
   "expiresAt": "2027-12-15T00:00:00Z",
   "createdAt": "2026-12-15T00:00:00Z",
   "updatedAt": "2026-12-15T00:00:00Z",
+  "revision": 1,
   "organizationId": "d0000000-0000-4000-8000-000000000002",
   "applicationId": "d0000000-0000-4000-8000-000000000002",
   "issuedById": "auth-demo-001"
@@ -1032,6 +1044,13 @@ Complaint draft and case; unknown organizations allowed.
 | contactedOrganization | `Boolean?` | Optional | Contacted organization for this boolean field; see the model purpose and source form above. |
 | organizationContactResponse | `String?` | Optional | Organization contact response for this string field; see the model purpose and source form above. |
 | additionalComments | `String?` | Optional | Additional comments for this string field; see the model purpose and source form above. |
+| draft | `Json` | Required; has default | Schema-validated wizard data. Registration creates immutable submitted versions; complaints/breaches freeze this JSON and typed fields on submit; compliance freezes an answer array and creates typed QuestionResponse rows. Editing rules and merge/replacement semantics are workflow-specific. |
+| revision | `Int` | Required; has default | Optimistic concurrency number: send the last parent value as expectedRevision; accepted updates increment it and stale writes return 409. CorrectiveActionEvent stores that parent's resulting revision as an immutable event sequence. |
+| categoryExplanation | `String?` | Optional | Citizen explanation required when the selected complaint category code is other. Frozen with the submitted form. |
+| organizationSummary | `String?` | Optional | Assigned staff-authored text explicitly approved for organization access. Complaint original citizen data/internal notes and breach internal findings/recommendations are not included automatically. |
+| disclosedAt | `DateTime?` | Optional | Time an assigned independent officer disclosed the summary. Requires a known respondent and submitted sharing consent; the disclosure is retained. |
+| outcomeCommunicatedAt | `DateTime?` | Optional | Explicit communication time that permits external views of a resolved decision. Recording resolution alone does not expose it. |
+| closedAt | `DateTime?` | Optional | Terminal closure time after required outcome communication (complaint) or current assessment/follow-up completion (breach). Closing never overwrites retained decisions or original submissions. |
 | citizenId | `String` | Required | Foreign key to the related citizen record; PostgreSQL prevents dangling links. |
 | organizationId | `String?` | Optional | Foreign key to the related organization record; PostgreSQL prevents dangling links. |
 | categoryId | `String?` | Optional | Foreign key to the related category record; PostgreSQL prevents dangling links. |
@@ -1048,6 +1067,7 @@ Complaint draft and case; unknown organizations allowed.
 - `complaintDecision_complaint ComplaintDecision[] @relation("ComplaintDecision_complaint")`
 - `investigationNote_complaint InvestigationNote[] @relation("InvestigationNote_complaint")`
 - `dpaRequest_complaint DpaRequest[] @relation("DpaRequest_complaint")`
+- `document_complaint Document[] @relation("Document_complaint")`
 - `documentAttachment_complaint DocumentAttachment[] @relation("DocumentAttachment_complaint")`
 
 **Constraints and indexes:** `id String @id @default(uuid()) @db.Uuid`; `reference String @unique`; `@@index([citizenId, createdAt])`; `@@index([organizationId, status])`; `@@index([assignedOfficerId, status])`; `@@index([status, createdAt])`; `@@index([categoryId])`. Primary keys identify rows; unique rules prevent duplicate identities or repeated version numbers. Composite uniqueness applies to the whole combination. Indexes speed the referenced lookup/list filters; they do not grant access. Regulatory foreign keys use Restrict to prevent deletion of referenced records; only disposable auth sessions and role-permission links cascade.
@@ -1069,6 +1089,10 @@ Complaint draft and case; unknown organizations allowed.
   "consentToShare": true,
   "createdAt": "2026-12-15T00:00:00Z",
   "updatedAt": "2026-12-15T00:00:00Z",
+  "draft": {
+    "name": "Demo Finance Ltd"
+  },
+  "revision": 1,
   "citizenId": "auth-demo-001"
 }
 ```
@@ -1123,6 +1147,7 @@ Separate citizen and organization responses; never overwrite previous reply.
 | id | `String` | Required; has default | Internal identifier. Auth IDs are Better Auth text; business IDs are UUIDs. |
 | body | `String` | Required | Body for this string field; see the model purpose and source form above. |
 | createdAt | `DateTime` | Required; has default | When this row was first recorded; database defaults to now. |
+| source | `String?` | Optional | Frozen complaint reply origin: CITIZEN or ORGANIZATION. Nullable for pre-workflow legacy records; never supplied as client authority. |
 | complaintId | `String` | Required | Foreign key to the related complaint record; PostgreSQL prevents dangling links. |
 | authorId | `String` | Required | Foreign key to the related author record; PostgreSQL prevents dangling links. |
 | requestId | `String?` | Optional | Foreign key to the related request record; PostgreSQL prevents dangling links. |
@@ -1277,6 +1302,10 @@ Published immutable definition version.
 | publishedAt | `DateTime?` | Optional | published at; date-only fields use PostgreSQL DATE, events use timestamp with time zone. |
 | createdAt | `DateTime` | Required; has default | When this row was first recorded; database defaults to now. |
 | updatedAt | `DateTime` | Required | Last change time maintained by Prisma; raw SQL writers must set it themselves. |
+| revision | `Int` | Required; has default | Optimistic concurrency number: send the last parent value as expectedRevision; accepted updates increment it and stale writes return 409. CorrectiveActionEvent stores that parent's resulting revision as an immutable event sequence. |
+| title | `String?` | Optional | Title for this string field; see the model purpose and source form above. |
+| description | `String?` | Optional | Description for this string field; see the model purpose and source form above. |
+| dueAt | `DateTime?` | Optional | due at; date-only fields use PostgreSQL DATE, events use timestamp with time zone. |
 | questionnaireId | `String` | Required | Foreign key to the related questionnaire record; PostgreSQL prevents dangling links. |
 | createdById | `String` | Required | Foreign key to the related created by record; PostgreSQL prevents dangling links. |
 
@@ -1298,6 +1327,7 @@ Published immutable definition version.
   "status": "DRAFT",
   "createdAt": "2026-12-15T00:00:00Z",
   "updatedAt": "2026-12-15T00:00:00Z",
+  "revision": 1,
   "questionnaireId": "d0000000-0000-4000-8000-000000000002",
   "createdById": "auth-demo-001"
 }
@@ -1322,6 +1352,8 @@ Typed reusable question attached to exact version.
 | helpText | `String?` | Optional | Help text for this string field; see the model purpose and source form above. |
 | createdAt | `DateTime` | Required; has default | When this row was first recorded; database defaults to now. |
 | updatedAt | `DateTime` | Required | Last change time maintained by Prisma; raw SQL writers must set it themselves. |
+| evidenceRequired | `Boolean` | Required; has default | Require private supporting document IDs in addition to a supplied scalar/choice answer. FILE answers use uploaded IDs as their primary value. |
+| format | `String?` | Optional | Optional DATE validation for a SHORT_TEXT question, accepting real YYYY-MM-DD dates without adding an eighth answer enum type. |
 | versionId | `String` | Required | Foreign key to the related version record; PostgreSQL prevents dangling links. |
 
 **Relationships:**
@@ -1330,7 +1362,7 @@ Typed reusable question attached to exact version.
 - `questionOption_question QuestionOption[] @relation("QuestionOption_question")`
 - `questionResponse_question QuestionResponse[] @relation("QuestionResponse_question")`
 
-**Constraints and indexes:** `id String @id @default(uuid()) @db.Uuid`; `@@unique([versionId, code])`; `@@unique([id, versionId])`. Primary keys identify rows; unique rules prevent duplicate identities or repeated version numbers. Composite uniqueness applies to the whole combination. Indexes speed the referenced lookup/list filters; they do not grant access. Regulatory foreign keys use Restrict to prevent deletion of referenced records; only disposable auth sessions and role-permission links cascade.
+**Constraints and indexes:** `id String @id @default(uuid()) @db.Uuid`; `@@unique([versionId, code])`; `@@unique([id, versionId])`; `@@unique([versionId, position])`. Primary keys identify rows; unique rules prevent duplicate identities or repeated version numbers. Composite uniqueness applies to the whole combination. Indexes speed the referenced lookup/list filters; they do not grant access. Regulatory foreign keys use Restrict to prevent deletion of referenced records; only disposable auth sessions and role-permission links cascade.
 
 **Example record shape:**
 
@@ -1344,6 +1376,7 @@ Typed reusable question attached to exact version.
   "required": false,
   "createdAt": "2026-12-15T00:00:00Z",
   "updatedAt": "2026-12-15T00:00:00Z",
+  "evidenceRequired": false,
   "versionId": "d0000000-0000-4000-8000-000000000002"
 }
 ```
@@ -1370,7 +1403,7 @@ Selectable options with stable values.
 
 - `question Question @relation("QuestionOption_question", fields: [questionId], references: [id], onDelete: Restrict)`
 
-**Constraints and indexes:** `id String @id @default(uuid()) @db.Uuid`; `@@unique([questionId, value])`. Primary keys identify rows; unique rules prevent duplicate identities or repeated version numbers. Composite uniqueness applies to the whole combination. Indexes speed the referenced lookup/list filters; they do not grant access. Regulatory foreign keys use Restrict to prevent deletion of referenced records; only disposable auth sessions and role-permission links cascade.
+**Constraints and indexes:** `id String @id @default(uuid()) @db.Uuid`; `@@unique([questionId, value])`; `@@unique([questionId, position])`. Primary keys identify rows; unique rules prevent duplicate identities or repeated version numbers. Composite uniqueness applies to the whole combination. Indexes speed the referenced lookup/list filters; they do not grant access. Regulatory foreign keys use Restrict to prevent deletion of referenced records; only disposable auth sessions and role-permission links cascade.
 
 **Example record shape:**
 
@@ -1405,10 +1438,13 @@ One organization attempt/version; prior submissions preserved.
 | submittedAt | `DateTime?` | Optional | submitted at; date-only fields use PostgreSQL DATE, events use timestamp with time zone. |
 | createdAt | `DateTime` | Required; has default | When this row was first recorded; database defaults to now. |
 | updatedAt | `DateTime` | Required | Last change time maintained by Prisma; raw SQL writers must set it themselves. |
+| revision | `Int` | Required; has default | Optimistic concurrency number: send the last parent value as expectedRevision; accepted updates increment it and stale writes return 409. CorrectiveActionEvent stores that parent's resulting revision as an immutable event sequence. |
+| draft | `Json` | Required; has default | Schema-validated wizard data. Registration creates immutable submitted versions; complaints/breaches freeze this JSON and typed fields on submit; compliance freezes an answer array and creates typed QuestionResponse rows. Editing rules and merge/replacement semantics are workflow-specific. |
 | organizationId | `String` | Required | Foreign key to the related organization record; PostgreSQL prevents dangling links. |
 | versionId | `String` | Required | Foreign key to the related version record; PostgreSQL prevents dangling links. |
 | submittedById | `String` | Required | Foreign key to the related submitted by record; PostgreSQL prevents dangling links. |
 | reviewerId | `String?` | Optional | Foreign key to the related reviewer record; PostgreSQL prevents dangling links. |
+| previousId | `String?` | Optional | Unique previous compliance attempt requiring changes. The successor has the same organization, definition and period, attempt+1, fresh evidence and its own immutable submitted answers. |
 
 **Relationships:**
 
@@ -1420,8 +1456,11 @@ One organization attempt/version; prior submissions preserved.
 - `complianceReview_submission ComplianceReview[] @relation("ComplianceReview_submission")`
 - `complianceStatusHistory_submission ComplianceStatusHistory[] @relation("ComplianceStatusHistory_submission")`
 - `dpaRequest_submission DpaRequest[] @relation("DpaRequest_submission")`
+- `previous ComplianceSubmission? @relation("ComplianceSubmission_previous", fields: [previousId], references: [id], onDelete: Restrict)`
+- `complianceSubmission_previous ComplianceSubmission? @relation("ComplianceSubmission_previous")`
+- `document_submission Document[] @relation("Document_submission")`
 
-**Constraints and indexes:** `id String @id @default(uuid()) @db.Uuid`; `reference String @unique`; `@@unique([organizationId, versionId, period, attempt])`; `@@unique([id, versionId])`; `@@index([status, dueAt])`; `@@index([versionId])`; `@@index([submittedById])`; `@@index([reviewerId])`. Primary keys identify rows; unique rules prevent duplicate identities or repeated version numbers. Composite uniqueness applies to the whole combination. Indexes speed the referenced lookup/list filters; they do not grant access. Regulatory foreign keys use Restrict to prevent deletion of referenced records; only disposable auth sessions and role-permission links cascade.
+**Constraints and indexes:** `id String @id @default(uuid()) @db.Uuid`; `reference String @unique`; `previousId String? @unique @db.Uuid`; `@@unique([organizationId, versionId, period, attempt])`; `@@unique([id, versionId])`; `@@index([status, dueAt])`; `@@unique([id, organizationId])`; `@@index([versionId])`; `@@index([submittedById])`; `@@index([reviewerId])`. Primary keys identify rows; unique rules prevent duplicate identities or repeated version numbers. Composite uniqueness applies to the whole combination. Indexes speed the referenced lookup/list filters; they do not grant access. Regulatory foreign keys use Restrict to prevent deletion of referenced records; only disposable auth sessions and role-permission links cascade.
 
 **Example record shape:**
 
@@ -1434,6 +1473,10 @@ One organization attempt/version; prior submissions preserved.
   "status": "DRAFT",
   "createdAt": "2026-12-15T00:00:00Z",
   "updatedAt": "2026-12-15T00:00:00Z",
+  "revision": 1,
+  "draft": {
+    "name": "Demo Finance Ltd"
+  },
   "organizationId": "d0000000-0000-4000-8000-000000000002",
   "versionId": "d0000000-0000-4000-8000-000000000002",
   "submittedById": "auth-demo-001"
@@ -1547,10 +1590,12 @@ Assigned remediation task with evidence and deadline.
 | verifiedAt | `DateTime?` | Optional | verified at; date-only fields use PostgreSQL DATE, events use timestamp with time zone. |
 | createdAt | `DateTime` | Required; has default | When this row was first recorded; database defaults to now. |
 | updatedAt | `DateTime` | Required | Last change time maintained by Prisma; raw SQL writers must set it themselves. |
+| revision | `Int` | Required; has default | Optimistic concurrency number: send the last parent value as expectedRevision; accepted updates increment it and stale writes return 409. CorrectiveActionEvent stores that parent's resulting revision as an immutable event sequence. |
 | organizationId | `String` | Required | Foreign key to the related organization record; PostgreSQL prevents dangling links. |
 | reviewId | `String` | Required | Foreign key to the related review record; PostgreSQL prevents dangling links. |
 | assignedToId | `String?` | Optional | Foreign key to the related assigned to record; PostgreSQL prevents dangling links. |
 | createdById | `String` | Required | Foreign key to the related created by record; PostgreSQL prevents dangling links. |
+| reviewerId | `String?` | Optional | Foreign key to the related reviewer record; PostgreSQL prevents dangling links. |
 
 **Relationships:**
 
@@ -1558,9 +1603,12 @@ Assigned remediation task with evidence and deadline.
 - `review ComplianceReview @relation("CorrectiveAction_review", fields: [reviewId], references: [id], onDelete: Restrict)`
 - `assignedTo User? @relation("CorrectiveAction_assignedTo", fields: [assignedToId], references: [id], onDelete: Restrict)`
 - `createdBy User @relation("CorrectiveAction_createdBy", fields: [createdById], references: [id], onDelete: Restrict)`
+- `correctiveActionEvent_action CorrectiveActionEvent[] @relation("CorrectiveActionEvent_action")`
+- `reviewer User? @relation("CorrectiveAction_reviewer", fields: [reviewerId], references: [id], onDelete: Restrict)`
+- `document_correctiveAction Document[] @relation("Document_correctiveAction")`
 - `documentAttachment_correctiveAction DocumentAttachment[] @relation("DocumentAttachment_correctiveAction")`
 
-**Constraints and indexes:** `id String @id @default(uuid()) @db.Uuid`; `reference String @unique`; `@@index([organizationId, status, dueAt])`; `@@index([reviewId])`; `@@index([assignedToId])`; `@@index([createdById])`. Primary keys identify rows; unique rules prevent duplicate identities or repeated version numbers. Composite uniqueness applies to the whole combination. Indexes speed the referenced lookup/list filters; they do not grant access. Regulatory foreign keys use Restrict to prevent deletion of referenced records; only disposable auth sessions and role-permission links cascade.
+**Constraints and indexes:** `id String @id @default(uuid()) @db.Uuid`; `reference String @unique`; `@@index([organizationId, status, dueAt])`; `@@unique([id, organizationId])`; `@@index([reviewId])`; `@@index([assignedToId])`; `@@index([createdById])`; `@@index([reviewerId])`. Primary keys identify rows; unique rules prevent duplicate identities or repeated version numbers. Composite uniqueness applies to the whole combination. Indexes speed the referenced lookup/list filters; they do not grant access. Regulatory foreign keys use Restrict to prevent deletion of referenced records; only disposable auth sessions and role-permission links cascade.
 
 **Example record shape:**
 
@@ -1574,6 +1622,7 @@ Assigned remediation task with evidence and deadline.
   "dueAt": "2026-12-15T00:00:00Z",
   "createdAt": "2026-12-15T00:00:00Z",
   "updatedAt": "2026-12-15T00:00:00Z",
+  "revision": 1,
   "organizationId": "d0000000-0000-4000-8000-000000000002",
   "reviewId": "d0000000-0000-4000-8000-000000000002",
   "createdById": "auth-demo-001"
@@ -1638,9 +1687,12 @@ Organization breach notification and assessment queue.
 | dataCategories | `String[]` | Required | data categories; a set of selected labels/values stored as a PostgreSQL array (empty array when none). |
 | mitigationActions | `String?` | Optional | Mitigation actions for this string field; see the model purpose and source form above. |
 | submittedAt | `DateTime?` | Optional | submitted at; date-only fields use PostgreSQL DATE, events use timestamp with time zone. |
-| closedAt | `DateTime?` | Optional | closed at; date-only fields use PostgreSQL DATE, events use timestamp with time zone. |
+| closedAt | `DateTime?` | Optional | Terminal closure time after required outcome communication (complaint) or current assessment/follow-up completion (breach). Closing never overwrites retained decisions or original submissions. |
 | createdAt | `DateTime` | Required; has default | When this row was first recorded; database defaults to now. |
 | updatedAt | `DateTime` | Required | Last change time maintained by Prisma; raw SQL writers must set it themselves. |
+| revision | `Int` | Required; has default | Optimistic concurrency number: send the last parent value as expectedRevision; accepted updates increment it and stale writes return 409. CorrectiveActionEvent stores that parent's resulting revision as an immutable event sequence. |
+| draft | `Json` | Required; has default | Schema-validated wizard data. Registration creates immutable submitted versions; complaints/breaches freeze this JSON and typed fields on submit; compliance freezes an answer array and creates typed QuestionResponse rows. Editing rules and merge/replacement semantics are workflow-specific. |
+| closureSummary | `String?` | Optional | Assigned breach reviewer-authored organization-facing closure summary, distinct from internal findings/recommendations and retained with terminal closure. |
 | organizationId | `String` | Required | Foreign key to the related organization record; PostgreSQL prevents dangling links. |
 | reportedById | `String` | Required | Foreign key to the related reported by record; PostgreSQL prevents dangling links. |
 | assignedReviewerId | `String?` | Optional | Foreign key to the related assigned reviewer record; PostgreSQL prevents dangling links. |
@@ -1653,9 +1705,10 @@ Organization breach notification and assessment queue.
 - `breachAssessment_breach BreachAssessment[] @relation("BreachAssessment_breach")`
 - `breachStatusHistory_breach BreachStatusHistory[] @relation("BreachStatusHistory_breach")`
 - `dpaRequest_breach DpaRequest[] @relation("DpaRequest_breach")`
+- `document_breach Document[] @relation("Document_breach")`
 - `documentAttachment_breach DocumentAttachment[] @relation("DocumentAttachment_breach")`
 
-**Constraints and indexes:** `id String @id @default(uuid()) @db.Uuid`; `reference String @unique`; `@@index([organizationId, status])`; `@@index([status, createdAt])`; `@@index([reportedById])`; `@@index([assignedReviewerId])`. Primary keys identify rows; unique rules prevent duplicate identities or repeated version numbers. Composite uniqueness applies to the whole combination. Indexes speed the referenced lookup/list filters; they do not grant access. Regulatory foreign keys use Restrict to prevent deletion of referenced records; only disposable auth sessions and role-permission links cascade.
+**Constraints and indexes:** `id String @id @default(uuid()) @db.Uuid`; `reference String @unique`; `@@index([organizationId, status])`; `@@index([status, createdAt])`; `@@unique([id, organizationId])`; `@@index([reportedById])`; `@@index([assignedReviewerId])`. Primary keys identify rows; unique rules prevent duplicate identities or repeated version numbers. Composite uniqueness applies to the whole combination. Indexes speed the referenced lookup/list filters; they do not grant access. Regulatory foreign keys use Restrict to prevent deletion of referenced records; only disposable auth sessions and role-permission links cascade.
 
 **Example record shape:**
 
@@ -1667,6 +1720,10 @@ Organization breach notification and assessment queue.
   "dataCategories": [],
   "createdAt": "2026-12-15T00:00:00Z",
   "updatedAt": "2026-12-15T00:00:00Z",
+  "revision": 1,
+  "draft": {
+    "name": "Demo Finance Ltd"
+  },
   "organizationId": "d0000000-0000-4000-8000-000000000002",
   "reportedById": "auth-demo-001"
 }
@@ -1688,6 +1745,9 @@ Retained staff assessment, severity and recommended follow-up.
 | recommendations | `String?` | Optional | Recommendations for this string field; see the model purpose and source form above. |
 | assessedAt | `DateTime` | Required | assessed at; date-only fields use PostgreSQL DATE, events use timestamp with time zone. |
 | createdAt | `DateTime` | Required; has default | When this row was first recorded; database defaults to now. |
+| version | `Int` | Required; has default | Version for this int field; see the model purpose and source form above. |
+| basedOnRevision | `Int` | Required; has default | Breach report revision assessed by this retained assessment. Closure requires the newest assessment to cover the latest report/follow-up state, rather than reusing findings from before a reply or reassignment. |
+| organizationSummary | `String?` | Optional | Assigned staff-authored text explicitly approved for organization access. Complaint original citizen data/internal notes and breach internal findings/recommendations are not included automatically. |
 | breachId | `String` | Required | Foreign key to the related breach record; PostgreSQL prevents dangling links. |
 | reviewerId | `String` | Required | Foreign key to the related reviewer record; PostgreSQL prevents dangling links. |
 
@@ -1696,7 +1756,7 @@ Retained staff assessment, severity and recommended follow-up.
 - `breach DataBreachReport @relation("BreachAssessment_breach", fields: [breachId], references: [id], onDelete: Restrict)`
 - `reviewer User @relation("BreachAssessment_reviewer", fields: [reviewerId], references: [id], onDelete: Restrict)`
 
-**Constraints and indexes:** `id String @id @default(uuid()) @db.Uuid`; `@@index([breachId, assessedAt])`; `@@index([reviewerId])`. Primary keys identify rows; unique rules prevent duplicate identities or repeated version numbers. Composite uniqueness applies to the whole combination. Indexes speed the referenced lookup/list filters; they do not grant access. Regulatory foreign keys use Restrict to prevent deletion of referenced records; only disposable auth sessions and role-permission links cascade.
+**Constraints and indexes:** `id String @id @default(uuid()) @db.Uuid`; `@@index([breachId, assessedAt])`; `@@unique([breachId, version])`; `@@index([reviewerId])`. Primary keys identify rows; unique rules prevent duplicate identities or repeated version numbers. Composite uniqueness applies to the whole combination. Indexes speed the referenced lookup/list filters; they do not grant access. Regulatory foreign keys use Restrict to prevent deletion of referenced records; only disposable auth sessions and role-permission links cascade.
 
 **Example record shape:**
 
@@ -1707,6 +1767,8 @@ Retained staff assessment, severity and recommended follow-up.
   "findings": "Demo findings",
   "assessedAt": "2026-12-15T00:00:00Z",
   "createdAt": "2026-12-15T00:00:00Z",
+  "version": 1,
+  "basedOnRevision": 1,
   "breachId": "d0000000-0000-4000-8000-000000000002",
   "reviewerId": "auth-demo-001"
 }
@@ -1863,9 +1925,11 @@ Decimal invoice totals with currency.
 | dueAt | `DateTime?` | Optional | due at; date-only fields use PostgreSQL DATE, events use timestamp with time zone. |
 | createdAt | `DateTime` | Required; has default | When this row was first recorded; database defaults to now. |
 | updatedAt | `DateTime` | Required | Last change time maintained by Prisma; raw SQL writers must set it themselves. |
+| revision | `Int` | Required; has default | Optimistic concurrency number: send the last parent value as expectedRevision; accepted updates increment it and stale writes return 409. CorrectiveActionEvent stores that parent's resulting revision as an immutable event sequence. |
 | organizationId | `String` | Required | Foreign key to the related organization record; PostgreSQL prevents dangling links. |
 | applicationId | `String?` | Optional | Foreign key to the related application record; PostgreSQL prevents dangling links. |
 | certificateId | `String?` | Optional | Foreign key to the related certificate record; PostgreSQL prevents dangling links. |
+| feeScheduleId | `String?` | Optional | Foreign key to the related fee schedule record; PostgreSQL prevents dangling links. |
 
 **Relationships:**
 
@@ -1874,8 +1938,9 @@ Decimal invoice totals with currency.
 - `certificate Certificate? @relation("Invoice_certificate", fields: [certificateId], references: [id], onDelete: Restrict)`
 - `invoiceItem_invoice InvoiceItem[] @relation("InvoiceItem_invoice")`
 - `payment_invoice Payment[] @relation("Payment_invoice")`
+- `feeSchedule FeeSchedule? @relation("Invoice_feeSchedule", fields: [feeScheduleId], references: [id], onDelete: Restrict)`
 
-**Constraints and indexes:** `id String @id @default(uuid()) @db.Uuid`; `reference String @unique`; `@@index([organizationId, status])`; `@@unique([id, currency])`; `@@index([applicationId])`; `@@index([certificateId])`. Primary keys identify rows; unique rules prevent duplicate identities or repeated version numbers. Composite uniqueness applies to the whole combination. Indexes speed the referenced lookup/list filters; they do not grant access. Regulatory foreign keys use Restrict to prevent deletion of referenced records; only disposable auth sessions and role-permission links cascade.
+**Constraints and indexes:** `id String @id @default(uuid()) @db.Uuid`; `reference String @unique`; `@@index([organizationId, status])`; `@@unique([id, currency])`; `@@index([applicationId])`; `@@index([certificateId])`; `@@index([feeScheduleId])`. Primary keys identify rows; unique rules prevent duplicate identities or repeated version numbers. Composite uniqueness applies to the whole combination. Indexes speed the referenced lookup/list filters; they do not grant access. Regulatory foreign keys use Restrict to prevent deletion of referenced records; only disposable auth sessions and role-permission links cascade.
 
 **Example record shape:**
 
@@ -1890,6 +1955,7 @@ Decimal invoice totals with currency.
   "total": "250.00",
   "createdAt": "2026-12-15T00:00:00Z",
   "updatedAt": "2026-12-15T00:00:00Z",
+  "revision": 1,
   "organizationId": "d0000000-0000-4000-8000-000000000002"
 }
 ```
@@ -1953,6 +2019,8 @@ Logical payment; provider references only, no card data.
 | paidAt | `DateTime?` | Optional | paid at; date-only fields use PostgreSQL DATE, events use timestamp with time zone. |
 | createdAt | `DateTime` | Required; has default | When this row was first recorded; database defaults to now. |
 | updatedAt | `DateTime` | Required | Last change time maintained by Prisma; raw SQL writers must set it themselves. |
+| revision | `Int` | Required; has default | Optimistic concurrency number: send the last parent value as expectedRevision; accepted updates increment it and stale writes return 409. CorrectiveActionEvent stores that parent's resulting revision as an immutable event sequence. |
+| checkoutUrl | `String?` | Optional | Server-adapter HTTPS checkout link from an allowlisted provider origin. Never supplied as a trusted browser payment result; absent while payments are disabled. |
 | invoiceId | `String` | Required | Foreign key to the related invoice record; PostgreSQL prevents dangling links. |
 | paidById | `String` | Required | Foreign key to the related paid by record; PostgreSQL prevents dangling links. |
 
@@ -1962,6 +2030,8 @@ Logical payment; provider references only, no card data.
 - `paidBy User @relation("Payment_paidBy", fields: [paidById], references: [id], onDelete: Restrict)`
 - `paymentAttempt_payment PaymentAttempt[] @relation("PaymentAttempt_payment")`
 - `receipt_payment Receipt? @relation("Receipt_payment")`
+- `paymentProviderEvent_payment PaymentProviderEvent[] @relation("PaymentProviderEvent_payment")`
+- `paymentRefund_payment PaymentRefund[] @relation("PaymentRefund_payment")`
 
 **Constraints and indexes:** `id String @id @default(uuid()) @db.Uuid`; `reference String @unique`; `@@index([invoiceId, status])`; `@@index([paidById])`. Primary keys identify rows; unique rules prevent duplicate identities or repeated version numbers. Composite uniqueness applies to the whole combination. Indexes speed the referenced lookup/list filters; they do not grant access. Regulatory foreign keys use Restrict to prevent deletion of referenced records; only disposable auth sessions and role-permission links cascade.
 
@@ -1977,6 +2047,7 @@ Logical payment; provider references only, no card data.
   "method": "Demo method",
   "createdAt": "2026-12-15T00:00:00Z",
   "updatedAt": "2026-12-15T00:00:00Z",
+  "revision": 1,
   "invoiceId": "d0000000-0000-4000-8000-000000000002",
   "paidById": "auth-demo-001"
 }
@@ -1997,7 +2068,7 @@ Idempotent provider attempt and safe failure reason.
 | provider | `String` | Required | Provider for this string field; see the model purpose and source form above. |
 | providerReference | `String?` | Optional | Provider reference for this string field; see the model purpose and source form above. |
 | status | `PaymentStatus` | Required; has default | status; allowed values are defined in the corresponding Prisma enum (or documented string for file scans). |
-| failureCode | `String?` | Optional | Failure code for this string field; see the model purpose and source form above. |
+| failureCode | `String?` | Optional | Allowlisted safe outcome code, excluding raw transport errors, credentials, private message bodies and provider payloads. |
 | attemptedAt | `DateTime` | Required | attempted at; date-only fields use PostgreSQL DATE, events use timestamp with time zone. |
 | createdAt | `DateTime` | Required; has default | When this row was first recorded; database defaults to now. |
 | updatedAt | `DateTime` | Required | Last change time maintained by Prisma; raw SQL writers must set it themselves. |
@@ -2076,6 +2147,7 @@ Organization published privacy policy versions.
 | publishedAt | `DateTime?` | Optional | published at; date-only fields use PostgreSQL DATE, events use timestamp with time zone. |
 | createdAt | `DateTime` | Required; has default | When this row was first recorded; database defaults to now. |
 | updatedAt | `DateTime` | Required | Last change time maintained by Prisma; raw SQL writers must set it themselves. |
+| revision | `Int` | Required; has default | Optimistic concurrency number: send the last parent value as expectedRevision; accepted updates increment it and stale writes return 409. CorrectiveActionEvent stores that parent's resulting revision as an immutable event sequence. |
 | organizationId | `String` | Required | Foreign key to the related organization record; PostgreSQL prevents dangling links. |
 | publishedById | `String?` | Optional | Foreign key to the related published by record; PostgreSQL prevents dangling links. |
 
@@ -2098,6 +2170,7 @@ Organization published privacy policy versions.
   "status": "DRAFT",
   "createdAt": "2026-12-15T00:00:00Z",
   "updatedAt": "2026-12-15T00:00:00Z",
+  "revision": 1,
   "organizationId": "d0000000-0000-4000-8000-000000000002"
 }
 ```
@@ -2122,6 +2195,7 @@ Managed public articles and announcements.
 | publishedAt | `DateTime?` | Optional | published at; date-only fields use PostgreSQL DATE, events use timestamp with time zone. |
 | createdAt | `DateTime` | Required; has default | When this row was first recorded; database defaults to now. |
 | updatedAt | `DateTime` | Required | Last change time maintained by Prisma; raw SQL writers must set it themselves. |
+| revision | `Int` | Required; has default | Optimistic concurrency number: send the last parent value as expectedRevision; accepted updates increment it and stale writes return 409. CorrectiveActionEvent stores that parent's resulting revision as an immutable event sequence. |
 | authorId | `String` | Required | Foreign key to the related author record; PostgreSQL prevents dangling links. |
 
 **Relationships:**
@@ -2143,6 +2217,7 @@ Managed public articles and announcements.
   "status": "DRAFT",
   "createdAt": "2026-12-15T00:00:00Z",
   "updatedAt": "2026-12-15T00:00:00Z",
+  "revision": 1,
   "authorId": "auth-demo-001"
 }
 ```
@@ -2169,6 +2244,7 @@ Public/citizen contact submission and staff response.
 | respondedAt | `DateTime?` | Optional | responded at; date-only fields use PostgreSQL DATE, events use timestamp with time zone. |
 | createdAt | `DateTime` | Required; has default | When this row was first recorded; database defaults to now. |
 | updatedAt | `DateTime` | Required | Last change time maintained by Prisma; raw SQL writers must set it themselves. |
+| revision | `Int` | Required; has default | Optimistic concurrency number: send the last parent value as expectedRevision; accepted updates increment it and stale writes return 409. CorrectiveActionEvent stores that parent's resulting revision as an immutable event sequence. |
 | submittedById | `String?` | Optional | Foreign key to the related submitted by record; PostgreSQL prevents dangling links. |
 | assignedToId | `String?` | Optional | Foreign key to the related assigned to record; PostgreSQL prevents dangling links. |
 
@@ -2176,6 +2252,7 @@ Public/citizen contact submission and staff response.
 
 - `submittedBy User? @relation("ContactEnquiry_submittedBy", fields: [submittedById], references: [id], onDelete: Restrict)`
 - `assignedTo User? @relation("ContactEnquiry_assignedTo", fields: [assignedToId], references: [id], onDelete: Restrict)`
+- `contactEnquiryReply_enquiry ContactEnquiryReply[] @relation("ContactEnquiryReply_enquiry")`
 
 **Constraints and indexes:** `id String @id @default(uuid()) @db.Uuid`; `reference String @unique`; `@@index([status, createdAt])`; `@@index([submittedById])`; `@@index([assignedToId])`. Primary keys identify rows; unique rules prevent duplicate identities or repeated version numbers. Composite uniqueness applies to the whole combination. Indexes speed the referenced lookup/list filters; they do not grant access. Regulatory foreign keys use Restrict to prevent deletion of referenced records; only disposable auth sessions and role-permission links cascade.
 
@@ -2191,7 +2268,8 @@ Public/citizen contact submission and staff response.
   "message": "Demo message",
   "status": "NEW",
   "createdAt": "2026-12-15T00:00:00Z",
-  "updatedAt": "2026-12-15T00:00:00Z"
+  "updatedAt": "2026-12-15T00:00:00Z",
+  "revision": 1
 }
 ```
 
@@ -2212,12 +2290,15 @@ Event message shared by recipients.
 | entityType | `String?` | Optional | Entity type for this string field; see the model purpose and source form above. |
 | entityId | `String?` | Optional | Foreign key to the related entity record; PostgreSQL prevents dangling links. |
 | createdAt | `DateTime` | Required; has default | When this row was first recorded; database defaults to now. |
+| externalAllowed | `Boolean` | Required; has default | Explicit eligibility of a controlled notification for external delivery. Legacy/default rows are false; current scope, preference and verified destination are rechecked by the worker. |
+| organizationId | `String?` | Optional | Foreign key to the related organization record; PostgreSQL prevents dangling links. |
 
 **Relationships:**
 
 - `notificationRecipient_notification NotificationRecipient[] @relation("NotificationRecipient_notification")`
+- `organization Organization? @relation("Notification_organization", fields: [organizationId], references: [id], onDelete: Restrict)`
 
-**Constraints and indexes:** `id String @id @default(uuid()) @db.Uuid`; `@@index([createdAt])`. Primary keys identify rows; unique rules prevent duplicate identities or repeated version numbers. Composite uniqueness applies to the whole combination. Indexes speed the referenced lookup/list filters; they do not grant access. Regulatory foreign keys use Restrict to prevent deletion of referenced records; only disposable auth sessions and role-permission links cascade.
+**Constraints and indexes:** `id String @id @default(uuid()) @db.Uuid`; `@@index([createdAt])`; `@@index([organizationId])`. Primary keys identify rows; unique rules prevent duplicate identities or repeated version numbers. Composite uniqueness applies to the whole combination. Indexes speed the referenced lookup/list filters; they do not grant access. Regulatory foreign keys use Restrict to prevent deletion of referenced records; only disposable auth sessions and role-permission links cascade.
 
 **Example record shape:**
 
@@ -2227,7 +2308,8 @@ Event message shared by recipients.
   "type": "REGISTRATION",
   "title": "Demo title",
   "body": "Demo body",
-  "createdAt": "2026-12-15T00:00:00Z"
+  "createdAt": "2026-12-15T00:00:00Z",
+  "externalAllowed": false
 }
 ```
 
@@ -2324,16 +2406,22 @@ Email/SMS delivery metadata without secrets or message payloads.
 | providerReference | `String?` | Optional | Provider reference for this string field; see the model purpose and source form above. |
 | attempt | `Int` | Required; has default | Attempt for this int field; see the model purpose and source form above. |
 | sentAt | `DateTime?` | Optional | sent at; date-only fields use PostgreSQL DATE, events use timestamp with time zone. |
-| failureCode | `String?` | Optional | Failure code for this string field; see the model purpose and source form above. |
+| failureCode | `String?` | Optional | Allowlisted safe outcome code, excluding raw transport errors, credentials, private message bodies and provider payloads. |
 | createdAt | `DateTime` | Required; has default | When this row was first recorded; database defaults to now. |
 | updatedAt | `DateTime` | Required | Last change time maintained by Prisma; raw SQL writers must set it themselves. |
-| recipientId | `String` | Required | Foreign key to the related recipient record; PostgreSQL prevents dangling links. |
+| nextAttemptAt | `DateTime?` | Optional | Next eligible retry time. Null stops automatic retries; transport errors use bounded backoff and a five-attempt limit. |
+| leaseToken | `String?` | Optional | Internal worker claim identifier. A completed send may update a delivery only while this lease still matches; never expose through public APIs. |
+| leaseUntil | `DateTime?` | Optional | Worker lease expiry. Expired claims retain failed-attempt evidence before retry or final exhaustion; this is not a provider delivery receipt. |
+| recipientId | `String?` | Optional | Foreign key to the related recipient record; PostgreSQL prevents dangling links. |
+| contactReplyId | `String?` | Optional | Foreign key to the related contact reply record; PostgreSQL prevents dangling links. |
 
 **Relationships:**
 
-- `recipient NotificationRecipient @relation("DeliveryRecord_recipient", fields: [recipientId], references: [id], onDelete: Restrict)`
+- `recipient NotificationRecipient? @relation("DeliveryRecord_recipient", fields: [recipientId], references: [id], onDelete: Restrict)`
+- `contactReply ContactEnquiryReply? @relation("DeliveryRecord_contactReply", fields: [contactReplyId], references: [id], onDelete: Restrict)`
+- `deliveryAttempt_delivery DeliveryAttempt[] @relation("DeliveryAttempt_delivery")`
 
-**Constraints and indexes:** `id String @id @default(uuid()) @db.Uuid`; `@@index([recipientId, createdAt])`. Primary keys identify rows; unique rules prevent duplicate identities or repeated version numbers. Composite uniqueness applies to the whole combination. Indexes speed the referenced lookup/list filters; they do not grant access. Regulatory foreign keys use Restrict to prevent deletion of referenced records; only disposable auth sessions and role-permission links cascade.
+**Constraints and indexes:** `id String @id @default(uuid()) @db.Uuid`; `@@index([recipientId, createdAt])`; `@@unique([recipientId, channel])`; `@@unique([contactReplyId, channel])`; `@@index([status, nextAttemptAt])`. Primary keys identify rows; unique rules prevent duplicate identities or repeated version numbers. Composite uniqueness applies to the whole combination. Indexes speed the referenced lookup/list filters; they do not grant access. Regulatory foreign keys use Restrict to prevent deletion of referenced records; only disposable auth sessions and role-permission links cascade.
 
 **Example record shape:**
 
@@ -2345,8 +2433,7 @@ Email/SMS delivery metadata without secrets or message payloads.
   "destination": "citizen@dpms.example",
   "attempt": 1,
   "createdAt": "2026-12-15T00:00:00Z",
-  "updatedAt": "2026-12-15T00:00:00Z",
-  "recipientId": "d0000000-0000-4000-8000-000000000002"
+  "updatedAt": "2026-12-15T00:00:00Z"
 }
 ```
 
@@ -2369,10 +2456,14 @@ Upload metadata and object storage key; no binary data.
 | scanStatus | `String` | Required; has default | scan status; allowed values are defined in the corresponding Prisma enum (or documented string for file scans). |
 | uploadedAt | `DateTime` | Required; has default | uploaded at; date-only fields use PostgreSQL DATE, events use timestamp with time zone. |
 | createdAt | `DateTime` | Required; has default | When this row was first recorded; database defaults to now. |
-| purpose | `String?` | Optional | Registration upload category: REGISTRATION_CERTIFICATE, OPERATING_LICENSE or OTHER. Each submission requires both mandatory document categories. |
+| purpose | `String?` | Optional | Upload category scoped to its parent workflow. Registration/complaint categories remain separate from COMPLIANCE_EVIDENCE, BREACH_EVIDENCE, CORRECTIVE_EVIDENCE and REGULATORY_RESPONSE. Context, organization and record author are verified before attachment. |
 | uploadedById | `String` | Required | Foreign key to the related uploaded by record; PostgreSQL prevents dangling links. |
 | organizationId | `String?` | Optional | Foreign key to the related organization record; PostgreSQL prevents dangling links. |
 | applicationId | `String?` | Optional | Foreign key to the related application record; PostgreSQL prevents dangling links. |
+| complaintId | `String?` | Optional | Foreign key to the related complaint record; PostgreSQL prevents dangling links. |
+| submissionId | `String?` | Optional | Foreign key to the related submission record; PostgreSQL prevents dangling links. |
+| breachId | `String?` | Optional | Foreign key to the related breach record; PostgreSQL prevents dangling links. |
+| correctiveActionId | `String?` | Optional | Foreign key to the related corrective action record; PostgreSQL prevents dangling links. |
 
 **Relationships:**
 
@@ -2380,8 +2471,12 @@ Upload metadata and object storage key; no binary data.
 - `documentAttachment_document DocumentAttachment[] @relation("DocumentAttachment_document")`
 - `organization Organization? @relation("Document_organization", fields: [organizationId], references: [id], onDelete: Restrict)`
 - `application RegistrationApplication? @relation("Document_application", fields: [applicationId], references: [id], onDelete: Restrict)`
+- `complaint Complaint? @relation("Document_complaint", fields: [complaintId], references: [id], onDelete: Restrict)`
+- `submission ComplianceSubmission? @relation("Document_submission", fields: [submissionId], references: [id], onDelete: Restrict)`
+- `breach DataBreachReport? @relation("Document_breach", fields: [breachId], references: [id], onDelete: Restrict)`
+- `correctiveAction CorrectiveAction? @relation("Document_correctiveAction", fields: [correctiveActionId], references: [id], onDelete: Restrict)`
 
-**Constraints and indexes:** `id String @id @default(uuid()) @db.Uuid`; `storageKey String @unique`; `@@index([uploadedById, uploadedAt])`; `@@index([organizationId])`; `@@index([applicationId])`. Primary keys identify rows; unique rules prevent duplicate identities or repeated version numbers. Composite uniqueness applies to the whole combination. Indexes speed the referenced lookup/list filters; they do not grant access. Regulatory foreign keys use Restrict to prevent deletion of referenced records; only disposable auth sessions and role-permission links cascade.
+**Constraints and indexes:** `id String @id @default(uuid()) @db.Uuid`; `storageKey String @unique`; `@@index([uploadedById, uploadedAt])`; `@@index([organizationId])`; `@@index([applicationId])`; `@@index([complaintId])`; `@@index([submissionId])`; `@@index([breachId])`; `@@index([correctiveActionId])`. Primary keys identify rows; unique rules prevent duplicate identities or repeated version numbers. Composite uniqueness applies to the whole combination. Indexes speed the referenced lookup/list filters; they do not grant access. Regulatory foreign keys use Restrict to prevent deletion of referenced records; only disposable auth sessions and role-permission links cascade.
 
 **Example record shape:**
 
@@ -2413,6 +2508,7 @@ Typed foreign-key attachment to exactly one business record.
 | label | `String?` | Optional | Label for this string field; see the model purpose and source form above. |
 | createdAt | `DateTime` | Required; has default | When this row was first recorded; database defaults to now. |
 | documentId | `String` | Required | Foreign key to the related document record; PostgreSQL prevents dangling links. |
+| correctiveActionEventId | `String?` | Optional | Foreign key to the related corrective action event record; PostgreSQL prevents dangling links. |
 | applicationVersionId | `String?` | Optional | Foreign key to the related application version record; PostgreSQL prevents dangling links. |
 | complaintId | `String?` | Optional | Foreign key to the related complaint record; PostgreSQL prevents dangling links. |
 | complaintResponseId | `String?` | Optional | Foreign key to the related complaint response record; PostgreSQL prevents dangling links. |
@@ -2427,6 +2523,7 @@ Typed foreign-key attachment to exactly one business record.
 **Relationships:**
 
 - `document Document @relation("DocumentAttachment_document", fields: [documentId], references: [id], onDelete: Restrict)`
+- `correctiveActionEvent CorrectiveActionEvent? @relation("DocumentAttachment_correctiveActionEvent", fields: [correctiveActionEventId], references: [id], onDelete: Restrict)`
 - `applicationVersion RegistrationApplicationVersion? @relation("DocumentAttachment_applicationVersion", fields: [applicationVersionId], references: [id], onDelete: Restrict)`
 - `complaint Complaint? @relation("DocumentAttachment_complaint", fields: [complaintId], references: [id], onDelete: Restrict)`
 - `complaintResponse ComplaintResponse? @relation("DocumentAttachment_complaintResponse", fields: [complaintResponseId], references: [id], onDelete: Restrict)`
@@ -2438,7 +2535,7 @@ Typed foreign-key attachment to exactly one business record.
 - `privacyPolicy PrivacyPolicy? @relation("DocumentAttachment_privacyPolicy", fields: [privacyPolicyId], references: [id], onDelete: Restrict)`
 - `investigationNote InvestigationNote? @relation("DocumentAttachment_investigationNote", fields: [investigationNoteId], references: [id], onDelete: Restrict)`
 
-**Constraints and indexes:** `id String @id @default(uuid()) @db.Uuid`; `@@index([documentId])`; `@@index([applicationVersionId])`; `@@index([complaintId])`; `@@index([complaintResponseId])`; `@@index([questionResponseId])`; `@@index([correctiveActionId])`; `@@index([breachId])`; `@@index([requestResponseId])`; `@@index([certificateId])`; `@@index([privacyPolicyId])`; `@@index([investigationNoteId])`. Primary keys identify rows; unique rules prevent duplicate identities or repeated version numbers. Composite uniqueness applies to the whole combination. Indexes speed the referenced lookup/list filters; they do not grant access. Regulatory foreign keys use Restrict to prevent deletion of referenced records; only disposable auth sessions and role-permission links cascade.
+**Constraints and indexes:** `id String @id @default(uuid()) @db.Uuid`; `@@index([documentId])`; `@@index([correctiveActionEventId])`; `@@index([applicationVersionId])`; `@@index([complaintId])`; `@@index([complaintResponseId])`; `@@index([questionResponseId])`; `@@index([correctiveActionId])`; `@@index([breachId])`; `@@index([requestResponseId])`; `@@index([certificateId])`; `@@index([privacyPolicyId])`; `@@index([investigationNoteId])`. Primary keys identify rows; unique rules prevent duplicate identities or repeated version numbers. Composite uniqueness applies to the whole combination. Indexes speed the referenced lookup/list filters; they do not grant access. Regulatory foreign keys use Restrict to prevent deletion of referenced records; only disposable auth sessions and role-permission links cascade.
 
 **Example record shape:**
 
@@ -2532,6 +2629,263 @@ No direct relations.
 
 Foreign keys above are illustrative; use existing parent IDs. Defaults can be omitted on creation. Optional fields not shown are null unless set. Protected auth material must be created by Better Auth. See `prisma/seed.ts` for executable linked business examples.
 
+## CorrectiveActionEvent
+
+Append-only remediation progress, submitted evidence and verification decisions.
+
+**Screens:** Organizations, Admin: `src/features/admin/screens/Admin45CorrectiveActionManagement.tsx; src/features/organizations/screens/CorrectiveActionsUploadEvidence.tsx`.
+
+| Field | Type | Required/default | Meaning |
+|---|---|---|---|
+| id | `String` | Required; has default | Internal identifier. Auth IDs are Better Auth text; business IDs are UUIDs. |
+| fromStatus | `CorrectiveActionStatus?` | Optional | from status; allowed values are defined in the corresponding Prisma enum (or documented string for file scans). |
+| toStatus | `CorrectiveActionStatus` | Required | to status; allowed values are defined in the corresponding Prisma enum (or documented string for file scans). |
+| reason | `String` | Required | Reason for this string field; see the model purpose and source form above. |
+| revision | `Int` | Required; has default | Optimistic concurrency number: send the last parent value as expectedRevision; accepted updates increment it and stale writes return 409. CorrectiveActionEvent stores that parent's resulting revision as an immutable event sequence. |
+| createdAt | `DateTime` | Required; has default | When this row was first recorded; database defaults to now. |
+| actionId | `String` | Required | Foreign key to the related action record; PostgreSQL prevents dangling links. |
+| actorId | `String` | Required | Foreign key to the related actor record; PostgreSQL prevents dangling links. |
+
+**Relationships:**
+
+- `action CorrectiveAction @relation("CorrectiveActionEvent_action", fields: [actionId], references: [id], onDelete: Restrict)`
+- `actor User @relation("CorrectiveActionEvent_actor", fields: [actorId], references: [id], onDelete: Restrict)`
+- `documentAttachment_correctiveActionEvent DocumentAttachment[] @relation("DocumentAttachment_correctiveActionEvent")`
+
+**Constraints and indexes:** `id String @id @default(uuid()) @db.Uuid`; `@@index([actionId, createdAt])`; `@@unique([actionId, revision])`; `@@index([actorId])`. Primary keys identify rows; unique rules prevent duplicate identities or repeated version numbers. Composite uniqueness applies to the whole combination. Indexes speed the referenced lookup/list filters; they do not grant access. Regulatory foreign keys use Restrict to prevent deletion of referenced records; only disposable auth sessions and role-permission links cascade.
+
+**Example record shape:**
+
+```json
+{
+  "id": "d0000000-0000-4000-8000-000000000001",
+  "toStatus": "OPEN",
+  "reason": "Demo reason",
+  "revision": 1,
+  "createdAt": "2026-12-15T00:00:00Z",
+  "actionId": "d0000000-0000-4000-8000-000000000002",
+  "actorId": "auth-demo-001"
+}
+```
+
+Foreign keys above are illustrative; use existing parent IDs. Defaults can be omitted on creation. Optional fields not shown are null unless set. Protected auth material must be created by Better Auth. See `prisma/seed.ts` for executable linked business examples.
+
+## FeeSchedule
+
+Explicit approved fee version; no default legal tariff.
+
+**Screens:** Admin: `src/features/admin/screens/Admin52FinanceInvoiceManagement.tsx`.
+
+| Field | Type | Required/default | Meaning |
+|---|---|---|---|
+| id | `String` | Required; has default | Internal identifier. Auth IDs are Better Auth text; business IDs are UUIDs. |
+| code | `String` | Required | Code for this string field; see the model purpose and source form above. |
+| version | `Int` | Required | Version for this int field; see the model purpose and source form above. |
+| kind | `ApplicationKind` | Required | Kind for this applicationkind field; see the model purpose and source form above. |
+| currency | `String` | Required | Currency for this string field; see the model purpose and source form above. |
+| description | `String` | Required | Description for this string field; see the model purpose and source form above. |
+| amount | `Decimal` | Required | amount; exact base-10 numeric storage avoids floating point rounding. |
+| tax | `Decimal` | Required | tax; exact base-10 numeric storage avoids floating point rounding. |
+| approvalReference | `String` | Required | Staff-entered reference to the confirmed fee policy. No legal tariff is inferred or seeded; published fee values require a new version to change. |
+| status | `PublicationStatus` | Required; has default | status; allowed values are defined in the corresponding Prisma enum (or documented string for file scans). |
+| revision | `Int` | Required; has default | Optimistic concurrency number: send the last parent value as expectedRevision; accepted updates increment it and stale writes return 409. CorrectiveActionEvent stores that parent's resulting revision as an immutable event sequence. |
+| publishedAt | `DateTime?` | Optional | published at; date-only fields use PostgreSQL DATE, events use timestamp with time zone. |
+| createdAt | `DateTime` | Required; has default | When this row was first recorded; database defaults to now. |
+| updatedAt | `DateTime` | Required | Last change time maintained by Prisma; raw SQL writers must set it themselves. |
+| createdById | `String` | Required | Foreign key to the related created by record; PostgreSQL prevents dangling links. |
+
+**Relationships:**
+
+- `createdBy User @relation("FeeSchedule_createdBy", fields: [createdById], references: [id], onDelete: Restrict)`
+- `invoice_feeSchedule Invoice[] @relation("Invoice_feeSchedule")`
+
+**Constraints and indexes:** `id String @id @default(uuid()) @db.Uuid`; `@@unique([code, version])`; `@@index([kind, status])`; `@@index([createdById])`. Primary keys identify rows; unique rules prevent duplicate identities or repeated version numbers. Composite uniqueness applies to the whole combination. Indexes speed the referenced lookup/list filters; they do not grant access. Regulatory foreign keys use Restrict to prevent deletion of referenced records; only disposable auth sessions and role-permission links cascade.
+
+**Example record shape:**
+
+```json
+{
+  "id": "d0000000-0000-4000-8000-000000000001",
+  "code": "Demo code",
+  "version": 1,
+  "kind": "INITIAL",
+  "currency": "USD",
+  "description": "Demo description",
+  "amount": "250.00",
+  "tax": "250.00",
+  "approvalReference": "Demo approval reference",
+  "status": "DRAFT",
+  "revision": 1,
+  "createdAt": "2026-12-15T00:00:00Z",
+  "updatedAt": "2026-12-15T00:00:00Z",
+  "createdById": "auth-demo-001"
+}
+```
+
+Foreign keys above are illustrative; use existing parent IDs. Defaults can be omitted on creation. Optional fields not shown are null unless set. Protected auth material must be created by Better Auth. See `prisma/seed.ts` for executable linked business examples.
+
+## PaymentProviderEvent
+
+Verified normalized provider event; idempotent retained settlement evidence.
+
+**Screens:** Internal: `Stage 8 payment adapter/reconciliation`.
+
+| Field | Type | Required/default | Meaning |
+|---|---|---|---|
+| id | `String` | Required; has default | Internal identifier. Auth IDs are Better Auth text; business IDs are UUIDs. |
+| provider | `String` | Required | Provider for this string field; see the model purpose and source form above. |
+| eventId | `String` | Required | Foreign key to the related event record; PostgreSQL prevents dangling links. |
+| eventType | `String` | Required | Event type for this string field; see the model purpose and source form above. |
+| providerReference | `String` | Required | Provider reference for this string field; see the model purpose and source form above. |
+| refundReference | `String?` | Optional | Normalized provider refund identity distinct from the original charge reference; matched retained evidence prevents duplicate refund money. |
+| amount | `Decimal` | Required | amount; exact base-10 numeric storage avoids floating point rounding. |
+| currency | `String` | Required | Currency for this string field; see the model purpose and source form above. |
+| status | `PaymentStatus` | Required | status; allowed values are defined in the corresponding Prisma enum (or documented string for file scans). |
+| occurredAt | `DateTime` | Required | occurred at; date-only fields use PostgreSQL DATE, events use timestamp with time zone. |
+| createdAt | `DateTime` | Required; has default | When this row was first recorded; database defaults to now. |
+| paymentId | `String` | Required | Foreign key to the related payment record; PostgreSQL prevents dangling links. |
+
+**Relationships:**
+
+- `payment Payment @relation("PaymentProviderEvent_payment", fields: [paymentId], references: [id], onDelete: Restrict)`
+- `paymentRefund_event PaymentRefund? @relation("PaymentRefund_event")`
+
+**Constraints and indexes:** `id String @id @default(uuid()) @db.Uuid`; `@@unique([provider, eventId])`; `@@index([paymentId, createdAt])`. Primary keys identify rows; unique rules prevent duplicate identities or repeated version numbers. Composite uniqueness applies to the whole combination. Indexes speed the referenced lookup/list filters; they do not grant access. Regulatory foreign keys use Restrict to prevent deletion of referenced records; only disposable auth sessions and role-permission links cascade.
+
+**Example record shape:**
+
+```json
+{
+  "id": "d0000000-0000-4000-8000-000000000001",
+  "provider": "Demo provider",
+  "eventId": "auth-demo-001",
+  "eventType": "Demo event type",
+  "providerReference": "Demo provider reference",
+  "amount": "250.00",
+  "currency": "USD",
+  "status": "PENDING",
+  "occurredAt": "2026-12-15T00:00:00Z",
+  "createdAt": "2026-12-15T00:00:00Z",
+  "paymentId": "d0000000-0000-4000-8000-000000000002"
+}
+```
+
+Foreign keys above are illustrative; use existing parent IDs. Defaults can be omitted on creation. Optional fields not shown are null unless set. Protected auth material must be created by Better Auth. See `prisma/seed.ts` for executable linked business examples.
+
+## PaymentRefund
+
+Verified successful refund evidence; never delete original receipts.
+
+**Screens:** Organizations, Admin: `src/features/organizations/screens/PaymentReceipt.tsx`.
+
+| Field | Type | Required/default | Meaning |
+|---|---|---|---|
+| id | `String` | Required; has default | Internal identifier. Auth IDs are Better Auth text; business IDs are UUIDs. |
+| provider | `String` | Required | Provider for this string field; see the model purpose and source form above. |
+| providerReference | `String` | Required | Provider reference for this string field; see the model purpose and source form above. |
+| amount | `Decimal` | Required | amount; exact base-10 numeric storage avoids floating point rounding. |
+| occurredAt | `DateTime` | Required | occurred at; date-only fields use PostgreSQL DATE, events use timestamp with time zone. |
+| createdAt | `DateTime` | Required; has default | When this row was first recorded; database defaults to now. |
+| paymentId | `String` | Required | Foreign key to the related payment record; PostgreSQL prevents dangling links. |
+| eventId | `String` | Required | Foreign key to the related event record; PostgreSQL prevents dangling links. |
+
+**Relationships:**
+
+- `payment Payment @relation("PaymentRefund_payment", fields: [paymentId], references: [id], onDelete: Restrict)`
+- `event PaymentProviderEvent @relation("PaymentRefund_event", fields: [eventId], references: [id], onDelete: Restrict)`
+
+**Constraints and indexes:** `id String @id @default(uuid()) @db.Uuid`; `eventId String @unique @db.Uuid`; `@@unique([provider, providerReference])`; `@@index([paymentId])`. Primary keys identify rows; unique rules prevent duplicate identities or repeated version numbers. Composite uniqueness applies to the whole combination. Indexes speed the referenced lookup/list filters; they do not grant access. Regulatory foreign keys use Restrict to prevent deletion of referenced records; only disposable auth sessions and role-permission links cascade.
+
+**Example record shape:**
+
+```json
+{
+  "id": "d0000000-0000-4000-8000-000000000001",
+  "provider": "Demo provider",
+  "providerReference": "Demo provider reference",
+  "amount": "250.00",
+  "occurredAt": "2026-12-15T00:00:00Z",
+  "createdAt": "2026-12-15T00:00:00Z",
+  "paymentId": "d0000000-0000-4000-8000-000000000002",
+  "eventId": "d0000000-0000-4000-8000-000000000002"
+}
+```
+
+Foreign keys above are illustrative; use existing parent IDs. Defaults can be omitted on creation. Optional fields not shown are null unless set. Protected auth material must be created by Better Auth. See `prisma/seed.ts` for executable linked business examples.
+
+## ContactEnquiryReply
+
+Retained staff-authored response; delivery tracked separately.
+
+**Screens:** Citizens, Admin: `src/features/introduction/screens/ContactScreen.tsx; src/features/citizens/screens/ContactAndSupport.tsx`.
+
+| Field | Type | Required/default | Meaning |
+|---|---|---|---|
+| id | `String` | Required; has default | Internal identifier. Auth IDs are Better Auth text; business IDs are UUIDs. |
+| body | `String` | Required | Body for this string field; see the model purpose and source form above. |
+| createdAt | `DateTime` | Required; has default | When this row was first recorded; database defaults to now. |
+| enquiryId | `String` | Required | Foreign key to the related enquiry record; PostgreSQL prevents dangling links. |
+| authorId | `String` | Required | Foreign key to the related author record; PostgreSQL prevents dangling links. |
+
+**Relationships:**
+
+- `enquiry ContactEnquiry @relation("ContactEnquiryReply_enquiry", fields: [enquiryId], references: [id], onDelete: Restrict)`
+- `author User @relation("ContactEnquiryReply_author", fields: [authorId], references: [id], onDelete: Restrict)`
+- `deliveryRecord_contactReply DeliveryRecord[] @relation("DeliveryRecord_contactReply")`
+
+**Constraints and indexes:** `id String @id @default(uuid()) @db.Uuid`; `@@index([enquiryId, createdAt])`; `@@index([authorId])`. Primary keys identify rows; unique rules prevent duplicate identities or repeated version numbers. Composite uniqueness applies to the whole combination. Indexes speed the referenced lookup/list filters; they do not grant access. Regulatory foreign keys use Restrict to prevent deletion of referenced records; only disposable auth sessions and role-permission links cascade.
+
+**Example record shape:**
+
+```json
+{
+  "id": "d0000000-0000-4000-8000-000000000001",
+  "body": "Demo body",
+  "createdAt": "2026-12-15T00:00:00Z",
+  "enquiryId": "d0000000-0000-4000-8000-000000000002",
+  "authorId": "auth-demo-001"
+}
+```
+
+Foreign keys above are illustrative; use existing parent IDs. Defaults can be omitted on creation. Optional fields not shown are null unless set. Protected auth material must be created by Better Auth. See `prisma/seed.ts` for executable linked business examples.
+
+## DeliveryAttempt
+
+Retained transport attempt; completed attempts are immutable.
+
+**Screens:** Internal: `Stage 8 private outbox/SMTP/SMS delivery worker`.
+
+| Field | Type | Required/default | Meaning |
+|---|---|---|---|
+| id | `String` | Required; has default | Internal identifier. Auth IDs are Better Auth text; business IDs are UUIDs. |
+| attempt | `Int` | Required | Attempt for this int field; see the model purpose and source form above. |
+| status | `DeliveryStatus` | Required; has default | status; allowed values are defined in the corresponding Prisma enum (or documented string for file scans). |
+| providerReference | `String?` | Optional | Provider reference for this string field; see the model purpose and source form above. |
+| failureCode | `String?` | Optional | Allowlisted safe outcome code, excluding raw transport errors, credentials, private message bodies and provider payloads. |
+| finishedAt | `DateTime?` | Optional | finished at; date-only fields use PostgreSQL DATE, events use timestamp with time zone. |
+| createdAt | `DateTime` | Required; has default | When this row was first recorded; database defaults to now. |
+| deliveryId | `String` | Required | Foreign key to the related delivery record; PostgreSQL prevents dangling links. |
+
+**Relationships:**
+
+- `delivery DeliveryRecord @relation("DeliveryAttempt_delivery", fields: [deliveryId], references: [id], onDelete: Restrict)`
+
+**Constraints and indexes:** `id String @id @default(uuid()) @db.Uuid`; `@@unique([deliveryId, attempt])`. Primary keys identify rows; unique rules prevent duplicate identities or repeated version numbers. Composite uniqueness applies to the whole combination. Indexes speed the referenced lookup/list filters; they do not grant access. Regulatory foreign keys use Restrict to prevent deletion of referenced records; only disposable auth sessions and role-permission links cascade.
+
+**Example record shape:**
+
+```json
+{
+  "id": "d0000000-0000-4000-8000-000000000001",
+  "attempt": 1,
+  "status": "QUEUED",
+  "createdAt": "2026-12-15T00:00:00Z",
+  "deliveryId": "d0000000-0000-4000-8000-000000000002"
+}
+```
+
+Foreign keys above are illustrative; use existing parent IDs. Defaults can be omitted on creation. Optional fields not shown are null unless set. Protected auth material must be created by Better Auth. See `prisma/seed.ts` for executable linked business examples.
+
 ## Enum values
 
 - **AccountStatus:** ACTIVE, PENDING_VERIFICATION, LOCKED, DISABLED
@@ -2540,7 +2894,7 @@ Foreign keys above are illustrative; use existing parent IDs. Defaults can be om
 - **InvitationStatus:** PENDING, ACCEPTED, REVOKED, EXPIRED
 - **ApplicationKind:** INITIAL, RENEWAL
 - **ApplicationStatus:** DRAFT, SUBMITTED, UNDER_REVIEW, MORE_INFO_REQUIRED, RETURNED, APPROVED, REJECTED, PENDING_FEE, ISSUED
-- **CertificateStatus:** ACTIVE, SUSPENDED, REVOKED
+- **CertificateStatus:** ACTIVE, SUSPENDED, REVOKED, SUPERSEDED
 - **ComplaintStatus:** DRAFT, SUBMITTED, UNDER_REVIEW, AWAITING_INFORMATION, INVESTIGATING, RESOLVED, OUTCOME_COMMUNICATED, CLOSED, REJECTED
 - **ComplianceStatus:** DRAFT, SUBMITTED, UNDER_REVIEW, CHANGES_REQUIRED, APPROVED
 - **BreachReportStatus:** DRAFT, SUBMITTED, UNDER_ASSESSMENT, FOLLOW_UP_REQUIRED, CLOSED

@@ -11,6 +11,7 @@ const schema = z
       .refine((v) => !v.includes("REPLACE_WITH")),
     BETTER_AUTH_URL: z.url(),
     FRONTEND_URL: z.url().default("http://localhost:3000"),
+    DPMS_DEV_DISABLE_2FA: z.enum(["true", "false"]).default("false"),
     MAIL_TRANSPORT: z.enum(["outbox", "smtp"]).default("outbox"),
     MAIL_FROM: z.email().default("no-reply@dpms.example"),
     SMTP_HOST: z.string().optional(),
@@ -36,6 +37,12 @@ const schema = z
         message: "SMTP username and password must be supplied together",
       });
     if (v.NODE_ENV === "production") {
+      if (v.DPMS_DEV_DISABLE_2FA === "true")
+        ctx.addIssue({
+          code: "custom",
+          path: ["DPMS_DEV_DISABLE_2FA"],
+          message: "Development 2FA suspension is forbidden in production",
+        });
       if (v.MAIL_TRANSPORT !== "smtp")
         ctx.addIssue({
           code: "custom",
@@ -52,6 +59,14 @@ const schema = z
     }
   });
 export type AuthSettings = z.infer<typeof schema>;
+export function developmentMfaSuspended(
+  source: { NODE_ENV?: string; DPMS_DEV_DISABLE_2FA?: string } = process.env,
+) {
+  return (
+    (source.NODE_ENV ?? "development") === "development" &&
+    source.DPMS_DEV_DISABLE_2FA === "true"
+  );
+}
 export function readAuthSettings(
   source: NodeJS.ProcessEnv = process.env,
 ): AuthSettings {

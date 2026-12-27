@@ -141,8 +141,7 @@ export function organizationRouter(
   router.get("/staff/organizations", async (req, res) => {
     requireGlobalPermission(principal(res), "organizations.read");
     const search = z.string().max(200).optional().parse(req.query.search);
-    res.json({
-      organizations: await services().prisma.organization.findMany({
+    const organizations = await services().prisma.organization.findMany({
         where: {
           archivedAt: null,
           ...(search
@@ -151,7 +150,17 @@ export function organizationRouter(
         },
         ...pageQuery(req.query),
         orderBy: { createdAt: "desc" },
-      }),
+        include: { certificate_organization: {
+          orderBy: { createdAt: "desc" }, take: 1,
+          select: { status: true, expiresAt: true },
+        } },
+      });
+    res.json({
+      organizations: organizations.map(({ certificate_organization, ...org }) => ({
+        ...org,
+        certificateStatus: certificate_organization[0]
+          ? effectiveCertificateStatus(certificate_organization[0]) : null,
+      })),
     });
   });
   router.get("/staff/organizations/:id", async (req, res) => {
@@ -188,3 +197,4 @@ export function organizationRouter(
   );
   return router;
 }
+import { effectiveCertificateStatus } from "../../lib/certificates";

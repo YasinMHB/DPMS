@@ -17,3 +17,13 @@
 **Modification:** Implement the same storage interface for future object storage, retaining server-generated keys and parent-record access checks. Keep byte bounds, cleanup semantics, scan-state policy and metadata serialization synchronized. Never serve `.local` statically or let a client supply a storage path/CLEAN flag. Later cleanup/retention needs an explicit policy; no delete endpoint removes regulatory evidence.
 
 **Future integration:** The transport can support other business targets in later modules, but current upload routes are registration-scoped only. Production object storage, backup/restore and antivirus operations belong to deployment planning. Do not reuse local unscanned approval as a production workaround.
+
+
+## Stage 6 update
+
+Private LocalDocumentStorage accepts the fixed complaints/<case UUID>/<object UUID>.bin namespace in addition to registrations. Complaint routes/services own case/purpose/author authorization, metadata lists, attachment integrity and rescanning. Generic /documents/:id/content remains registration-scoped. See [complaint evidence contracts](../../../docs/complaints.md). No public object URL is added.
+
+
+## Stage 7 update
+
+LocalDocumentStorage now also accepts fixed compliance, breaches and corrective-actions UUID namespaces. [Shared regulatory services](../regulatory/README.md) own context/organization/purpose/author authorization, binary upload, metadata, private download and assigned rescanning. New document FKs and SQL attachment guards enforce parent scope; old registration/complaint URLs remain separate.

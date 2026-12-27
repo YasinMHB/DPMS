@@ -4,11 +4,17 @@ import { AdminNavigation } from "@/features/admin/components/AdminNavigation";
 import Link from "next/link";
 import { getAdminSourceCell } from "@/services/admin.service";
 import { getAdminSourceText } from "@/services/admin.service";
-export function Admin05AdminHomeDashboard() { return <div className={"admin-portal bg-admin-light-surface text-admin-light-on-surface font-admin-body antialiased"}>
+import { useSession } from "@/services/api/session";
+export function Admin05AdminHomeDashboard() {
+  const { me } = useSession();
+  const name = me?.user.name ?? "";
+  const initials = name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join("").toUpperCase();
+  const role = me?.roles.find(r => r !== "Citizen") ?? "";
+  return <div className={"admin-portal bg-admin-light-surface text-admin-light-on-surface font-admin-body antialiased"}>
   <div className="min-h-[1024px] flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
     
-    <aside id="app-sidebar" className="w-[260px] shrink-0 min-h-[1024px] bg-admin-light-surface-container-lowest border-r border-admin-light-outline-variant hidden lg:flex flex-col justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
-      <div>
+    <aside id="app-sidebar" className="w-[260px] shrink-0 sticky top-0 self-start h-[100dvh] bg-admin-light-surface-container-lowest border-r border-admin-light-outline-variant hidden lg:flex flex-col overflow-hidden">
+      <div className="flex flex-col flex-1 min-h-0 [&_nav]:overflow-y-auto [&_nav]:min-h-0">
         
         <div className="px-4 py-4 border-b border-admin-light-outline-variant flex items-center gap-3">
           <div className="w-9 h-9 rounded-admin bg-admin-light-primary text-admin-light-on-primary flex items-center justify-center shrink-0">
@@ -25,13 +31,13 @@ export function Admin05AdminHomeDashboard() { return <div className={"admin-port
       </div>
 
       
-      <div className="p-3 border-t border-admin-light-outline-variant bg-admin-light-surface-container-low">
+      <div className="shrink-0 p-3 border-t border-admin-light-outline-variant bg-admin-light-surface-container-low">
         <div className="flex items-center justify-between gap-2 px-2 py-1.5">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-full bg-admin-light-primary text-admin-light-on-primary flex items-center justify-center font-admin-label text-admin-label-sm shrink-0">AH</div>
+            <div className="w-8 h-8 rounded-full bg-admin-light-primary text-admin-light-on-primary flex items-center justify-center font-admin-label text-admin-label-sm shrink-0">{initials}</div>
             <div className="min-w-0">
-              <p className="font-admin-label text-admin-label-md text-admin-light-primary truncate" data-design-text-token="label-md">{getAdminSourceText("05_admin_home_dashboard", 0)}</p>
-              <p className="font-admin-body text-admin-body-sm text-admin-light-on-surface-variant truncate" data-design-text-token="body-sm">Super Admin</p>
+              <p className="font-admin-label text-admin-label-md text-admin-light-primary truncate" data-design-text-token="label-md">{name}</p>
+              <p className="font-admin-body text-admin-body-sm text-admin-light-on-surface-variant truncate" data-design-text-token="body-sm">{role === "System Administrator" ? "Super Admin" : role}</p>
             </div>
           </div>
           <button type="button" aria-label="Sign Out" title="Sign Out" className="p-1.5 rounded-admin text-admin-light-on-surface-variant hover:bg-admin-light-surface-container hover:text-admin-light-error">
@@ -68,13 +74,6 @@ export function Admin05AdminHomeDashboard() { return <div className={"admin-port
           <button type="button" aria-label="Help and Support" className="p-2 rounded-admin text-admin-light-on-surface-variant hover:bg-admin-light-surface-container">
             <span className="material-symbols-outlined text-[20px]">help_outline</span>
           </button>
-          <div className="hidden sm:flex items-center gap-2 pl-2 border-l border-admin-light-outline-variant">
-            <div className="w-8 h-8 rounded-full bg-admin-light-secondary text-admin-light-on-secondary flex items-center justify-center font-admin-label text-admin-label-sm">AH</div>
-            <div className="text-left">
-              <p className="font-admin-label text-admin-label-sm text-admin-light-primary leading-none" data-design-text-token="label-sm">A. Hassan</p>
-              <p className="font-admin-body text-admin-body-sm text-admin-light-on-surface-variant leading-tight" data-design-text-token="body-sm">Super Admin</p>
-            </div>
-          </div>
         </div>
       </header>
 

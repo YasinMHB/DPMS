@@ -9,6 +9,7 @@ import { twoFactor } from "better-auth/plugins";
 import { z } from "zod";
 import type { PrismaClient } from "../../generated/prisma/client";
 import type { AuthSettings } from "../../config/auth-env";
+import { developmentMfaSuspended } from "../../config/auth-env";
 import type { AuthDelivery } from "./auth-mail";
 
 export function createAuthOptions(
@@ -105,18 +106,20 @@ export function createAuthOptions(
       deleteUser: { enabled: false },
       changeEmail: { enabled: false },
     },
-    plugins: [
-      twoFactor({
-        issuer: "Somali DPMS",
-        skipVerificationOnEnable: false,
-        backupCodeOptions: { storeBackupCodes: "encrypted" },
-        accountLockout: {
-          enabled: true,
-          maxFailedAttempts: 5,
-          durationSeconds: 15 * 60,
-        },
-      }),
-    ],
+    plugins: developmentMfaSuspended(settings)
+      ? []
+      : [
+          twoFactor({
+            issuer: "Somali DPMS",
+            skipVerificationOnEnable: false,
+            backupCodeOptions: { storeBackupCodes: "encrypted" },
+            accountLockout: {
+              enabled: true,
+              maxFailedAttempts: 5,
+              durationSeconds: 15 * 60,
+            },
+          }),
+        ],
     rateLimit: {
       enabled: true,
       storage: "memory",
@@ -208,6 +211,7 @@ export function createAuthOptions(
             ];
             if (
               user.twoFactorEnabled &&
+              !developmentMfaSuspended(settings) &&
               sensitivePaths.includes(ctx.path ?? "")
             ) {
               const proof = await prisma.session.findFirst({

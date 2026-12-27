@@ -5,7 +5,7 @@ const child = Bun.spawn(
   [process.execPath, "test", "tests/auth.integration.test.ts"],
   {
     cwd: process.cwd(),
-    env: { ...process.env, RUN_AUTH_INTEGRATION: "true" },
+    env: { ...process.env, NODE_ENV: "development", DPMS_DEV_DISABLE_2FA: "false", RUN_AUTH_INTEGRATION: "true" },
     stdout: "inherit",
     stderr: "inherit",
   },

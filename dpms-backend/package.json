@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test:acceptance": "bun scripts/test-acceptance.ts",
+    "test:acceptance:performance": "bun scripts/test-query-performance.ts",
+    "test:acceptance:browser": "bun scripts/test-acceptance-browser.ts",
     "dev": "bun --watch src/server.ts",
     "start": "bun src/server.ts",
     "typecheck": "tsc --noEmit",
@@ -17,7 +20,13 @@
     "access:bootstrap": "bun scripts/bootstrap-access.ts",
     "access:initial-admin": "bun scripts/initial-admin.ts",
     "test:auth:integration": "bun scripts/test-auth-integration.ts",
-    "test:workflows:integration": "bun scripts/test-workflows-integration.ts"
+    "test:workflows:integration": "bun scripts/test-workflows-integration.ts",
+    "test:certificates:integration": "bun scripts/test-certificates-integration.ts",
+    "test:complaints:integration": "bun scripts/test-complaints-integration.ts",
+    "test:regulatory:integration": "bun scripts/test-regulatory-integration.ts",
+    "test:support:integration": "bun scripts/test-support-integration.ts",
+    "test:frontend:integration": "bun scripts/test-frontend-integration.ts",
+    "notifications:process": "bun scripts/process-notifications.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",

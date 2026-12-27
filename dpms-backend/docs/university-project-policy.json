@@ -1,0 +1,34 @@
+{
+  "scope": "UNIVERSITY_PROJECT_ONLY",
+  "version": "1.0",
+  "title": "University DPMS project privacy policy — fictional demonstration",
+  "adoption": "Accepted as an educational test policy under the project owner's Stage 10 instruction; not approval by the Somalia DPA.",
+  "breachNotificationHours": 72,
+  "certificateValidityDays": 365,
+  "renewalReminderDaysBeforeExpiry": 15,
+  "registrationReviewTargetWorkingDays": 14,
+  "informationRequestTargetWorkingDays": 30,
+  "complaintAcknowledgementTargetWorkingDays": 2,
+  "complaintReviewTargetWorkingDays": 14,
+  "appealRequestWindowDays": 14,
+  "realPaymentsEnabled": false,
+  "feePolicy": "No real charge. Disabled-provider behavior is the default. Payment and certificate settlement tests use an isolated fictional ledger/gateway, never real payment services.",
+  "retentionPolicy": "Use fictional personal data only. Automatically remove each test runner's owned database, private files and mail after its run. Keep only local test reports until project assessment; manually remove them afterward. No automated main-database deletion or production retention job is authorized.",
+  "consentText": "I confirm this is fictional information for a university project and permit the project to process it for this demonstration. Sharing a complaint summary with the named fictional organization requires my separate consent.",
+  "publicationPolicy": "Publish only an explicitly published fictional privacy policy/news article and minimal current certificate or organization projection. Never publish private contact fields, evidence, internal notes, reviewer identities or complaint details.",
+  "enforcementPolicy": "Staff record a reasoned fictional decision and communicate it before closing a complaint. No real fines, legal orders or government enforcement. An appeal is documented as a review request; no unimplemented appeal workflow is represented as complete.",
+  "privacyText": "This is a university DPMS demonstration, not a government service. Use fictional names, organizations and documents only. We use submitted account and case information to demonstrate registration, complaints and compliance workflows. Project staff may access records according to their assigned role. A complaint summary is shared with the named fictional organization only after separate sharing consent. Only deliberately published fictional policies and minimal certificate or organization details are public; private evidence and internal notes remain private. Automated test databases, uploaded files and local email are deleted after each run. Local assessment reports are retained until the university assessment is complete and then removed manually. No real fees are charged or real regulatory action taken. Contact the project owner to request access, correction or removal of demonstration data.",
+  "sources": [
+    { "url": "https://dpa.gov.so/report-breach", "usedFor": "72-hour breach notification guidance" },
+    { "url": "https://dpa.gov.so/faqs", "usedFor": "One-year registration validity and 15-day advance renewal guidance; amounts not adopted" },
+    { "url": "https://dpa.gov.so/authority/service-charter", "usedFor": "14-working-day registration review and 30-working-day information-request targets" },
+    { "url": "https://dpa.gov.so/privacy-policy/", "usedFor": "General transparency about collection, purpose and sharing" },
+    { "url": "https://dpa.gov.so/complaints", "usedFor": "Reference, review and communication of outcome" }
+  ],
+  "assumptions": [
+    "Complaint acknowledgement/review targets and 14-day appeal window are invented educational targets, not legal deadlines.",
+    "A 365-day certificate fixture approximates one year; no calendar or holiday-aware deadline enforcement is implemented.",
+    "The retention schedule and fictional-data-only rule are project assumptions, not the Authority's retention schedule.",
+    "This JSON is test/documentation configuration, not production policy enforcement or a new frontend layout."
+  ]
+}

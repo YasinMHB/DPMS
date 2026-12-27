@@ -130,3 +130,23 @@ The service's account-local `records` map contains wizard drafts, invitation row
 ## Implemented Stage 4 contracts
 
 Organization setup/memberships/invitations/contacts and registration drafts/reviews/requests/amendments now have real APIs, documented in [organizations-registration.md](organizations-registration.md). The frontend still uses its existing mocks until Stage 9. Map mock `Administrator` to backend `Organization Administrator`. Wizard draft data now maps to `RegistrationApplication.draft`; submissions create typed immutable versions. Carry the returned revision as expectedRevision rather than using a mock counter. Replace filename-only evidence with real uploaded IDs; uploaded files must belong to the application. Registration approval does not issue certificates or invoices.
+
+## Implemented Stage 5 contracts
+
+See [certificate APIs](certificates.md). Private selection opens /api/certificates/:id or /api/certificates/by-number/:number directly; public number/VER lookup uses /api/public/certificates/:reference. Use frozen identity and effective status including SUPERSEDED. Renewal creates a new application with fresh evidence and fees. Carry revision on status decisions. Frontend remains on mocks until Stage 9. Official signing and provider reconciliation await setup/later stages.
+
+## Implemented Stage 6 contracts
+
+See [complaint APIs](complaints.md). Citizen wizard fields map to the strict draft/full intake schema; uploads replace evidence filenames with case-scoped documentIds. POST /api/complaints creates the UUID/reference and PATCH draft uses expectedRevision. Submission freezes the form; follow-ups append targeted request replies. Staff selections open /api/complaints/:id directly. Organization views contain only explicitly disclosed consent-gated summaries, targeted requests and organization responses; internal notes and citizen contact/evidence never populate those screens. Resolved outcomes require explicit communication before external display. Categories use IDs from /api/complaint-categories and retain frontend codes. Frontend remains on mocks until Stage 9.
+
+## Implemented Stage 7 contracts
+
+See [compliance/breach APIs](compliance-breaches.md). Questionnaire arrays map to published version/question IDs and stable option values; numbers and scores are decimal strings. Date in the admin builder is SHORT_TEXT with format DATE; explanatory text is LONG_TEXT. Draft saves replace the compliance answers array and use expectedRevision. Submitted answers are immutable; changes create a new previousId-linked attempt with fresh evidence. Corrective evidence attaches to revision-ordered events rather than overwriting old filenames. Breach drafts freeze on submit; staff internal findings/recommendations never populate organization views without an explicit organization-facing summary. Shared request/file URLs retain typed parent scope. Frontend remains on its existing service layer until Stage 9.
+
+## Implemented Stage 8 contracts
+
+See [finance/notifications/public APIs](finance-notifications-public.md). Invoice totals and receipts are server decimal strings; the frontend must honor /api/finance/capabilities and keep payments unavailable until a real provider/fees are confirmed. Never use mock paid/succeeded flags. Inbox rows use recipient IDs, current scope and readAt, with named EMAIL/SMS preferences. Private workflow outbox is selected; SMS is unavailable. News/policies are explicit immutable publications, directory rows require an active valid certificate, contacts retain assigned replies, and fixed audited exports/dashboard keys follow actual permissions. Report categories map to organizations/registrations, complaints, compliance, breaches, certificates, finance and workload. Stage 9 replaces mock services with these real contracts.
+
+## Stage 9 live mapping
+
+The source inventory remains the historical design baseline. Live renderers in frontend src/features/live now map the same domain records to the implemented APIs, using cookie sessions, exact organization grants and selected UUIDs. Typed transport is under src/services/api; mocks are explicit development-only mode. No model/schema changes are needed. See [the integration contract](frontend-integration.md) and [validation](stage-9-validation.md).

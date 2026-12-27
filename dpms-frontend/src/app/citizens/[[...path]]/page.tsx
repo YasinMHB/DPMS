@@ -1,3 +1,4 @@
+import {demoEnabled} from "@/lib/portal-mode";
 import { CitizenLogin } from "@/features/citizens/screens/CitizenLogin";
 import { CitizenAccountRegistration } from "@/features/citizens/screens/CitizenAccountRegistration";
 import { AccountVerification } from "@/features/citizens/screens/AccountVerification";
@@ -108,8 +109,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   if (route === "reset-password") redirect("/reset-password?portal=citizen");
   const organization = path[0] === "organizations" && path[1]
     ? mockDatabase.organizations.find((item) => item.slug === path[1]) : undefined;
-  if (path[0] === "organizations" && path.length > 1 && !organization) notFound();
-  const state = organization && path[2] === "privacy-policy" && !organization.hasPublishedPrivacyPolicy ? "no-policy" : query.state;
+  if (demoEnabled() && path[0] === "organizations" && path.length > 1 && !organization) notFound();
+  const state = demoEnabled() && organization && path[2] === "privacy-policy" && !organization.hasPublishedPrivacyPolicy ? "no-policy" : query.state;
   if (path[0] === "organizations" && path.length === 2) route = "organizations/banadir-telecom";
   if (path[0] === "organizations" && path.length === 3 && path[2] === "privacy-policy") route = "organizations/banadir-telecom/privacy-policy";
   if (path[0] === "complaints" && path.length === 2 && path[1] !== "new" && path[1] !== "confirmation") route = "complaints/CMP-2026-00418";
@@ -120,3 +121,4 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const isPublic = publicRoutes.has(path[0] ?? "") || path[0] === "organizations";
   return <CitizenRouteGuard isPublic={isPublic}><CitizenInteractions><match.Screen /></CitizenInteractions></CitizenRouteGuard>;
 }
+

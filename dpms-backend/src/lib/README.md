@@ -29,3 +29,13 @@ This example assumes authenticated ownership and draft validation have already r
 **Future integration:** Add shared code only when multiple modules need it. Storage, publication and permission helpers need their own tests and documentation when implemented.
 
 **How to modify:** Run `bun test` after changing certificate boundary rules. Keep reference allocation inside the creation transaction; never replace it with record counts.
+
+
+## Stage 5 update
+
+Certificate expiry projection preserves SUSPENDED, REVOKED and SUPERSEDED ahead of elapsed expiry. notifyOrganization accepts an optional NotificationType; the default remains REGISTRATION and certificate events pass CERTIFICATE explicitly. Decisions append audit/history transactionally.
+
+
+## Stage 8 update
+
+notifyOrganization now records organization scope and external eligibility for controlled generic notifications; the inbox/worker recheck current membership and workflow permission. public-limiter.ts provides bounded direct-socket-IP process-local limiting for supporting public/contact endpoints. Existing transaction/audit/reference helpers are reused by finance and reports; no real sender is invoked inside business transactions.

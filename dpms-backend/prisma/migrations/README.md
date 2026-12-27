@@ -19,3 +19,23 @@
 **Future integration:** Each new feature adds a named reviewed migration when structure changes. Production receives committed migrations, not schema pushes or local resets.
 
 **How to modify:** Create a new migration with `bun run db:migrate --name your_change --create-only`, inspect it, then apply. Do not edit this initial migration after any environment applies it. See the [migration guide](../../docs/migration-guide.md).
+
+
+## Stage 5 update
+
+[Migration 004](20261226000400_certificate_supersession_status/README.md) commits the enum value separately; [migration 005](20261226000500_certificate_workflows/README.md) adds snapshots, links, indexes and immutable lifecycle guards. All five migrations are applied locally: 56 model tables, 124 foreign keys, 23 CHECK constraints and 18 protection triggers. Counts above describe historical checkpoints.
+
+
+## Stage 6 update
+
+[Migration 006](20261226000600_complaint_workflows/README.md) adds complaint workflow metadata, response source, private document scope and guards. All six migrations are applied locally: 56 model tables, 125 foreign keys, 27 CHECK constraints and 21 protection triggers. Seven category configuration rows were added; no user/complaint/business fixture was seeded. Counts above describe earlier checkpoints.
+
+
+## Stage 7 update
+
+[Migration 007](20261226000700_compliance_breach_workflows/README.md) adds Stage 7 workflows and CorrectiveActionEvent. All seven migrations are applied on PostgreSQL 19 localhost:5433. Current totals: 57 model tables, 136 FKs, 37 CHECK constraints and 31 protection triggers. No real forms/submissions/incidents were seeded. Existing migration SQL remains unchanged; counts above describe earlier checkpoints.
+
+
+## Stage 8 update
+
+[Migration 008](20261226000800_finance_notifications_public/README.md) adds finance, delivery/contact history, revisions/scopes and guards. Current totals: eight applied migrations, 62 model tables, 146 FKs, 48 CHECKs and 48 protection triggers. Payments/SMS remain disabled; no business records were seeded. Earlier applied SQL was preserved.

@@ -62,10 +62,30 @@ export function registrationRouter(
         ),
       ),
   );
+  router.get("/staff/registrations/summary", async (_req, res) =>
+    res.json(await service().queueSummary(principal(res))),
+  );
   router.get("/staff/registrations", async (req, res) =>
     res.json({
       applications: await service().queue(principal(res), req.query),
     }),
+  );
+  router.get("/staff/registrations/:id/field-reviews", async (req, res) =>
+    res.json(
+      await service().fieldReview(
+        principal(res),
+        z.uuid().parse(req.params.id),
+      ),
+    ),
+  );
+  router.post("/staff/registrations/:id/field-reviews", async (req, res) =>
+    res.json(
+      await service().fieldReview(
+        principal(res),
+        z.uuid().parse(req.params.id),
+        req.body,
+      ),
+    ),
   );
   router.post("/staff/registrations/:id/assign", async (req, res) =>
     res.json(

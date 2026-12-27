@@ -27,3 +27,31 @@ Stage 4 adds `test-workflows-integration.ts` (`bun run test:workflows:integratio
 **Local PostgreSQL example:** `bun scripts/inspect-database.ts --verify` confirms PostgreSQL 19 on port 5433, 56 application tables and zero application rows at this checkpoint. `bun scripts/prepare-local-database.ts` leaves an existing dpms_db unchanged. Use the [migration guide](../docs/migration-guide.md) before applying future SQL. Connection strings and passwords are never printed by these helpers.
 
 **How to modify:** Add/change the catalogue and field descriptions, rebuild and review. Then create a **new** reviewed migration. Never regenerate and replace an applied initial migration. Update source mapping when frontend contracts change.
+
+
+## Stage 5 update
+
+test-certificates-integration.ts runs the opt-in real local PostgreSQL certificate suite in its own temporary database. verify-certificates-setup.ts checks live enum/columns/counts/configuration without printing credentials. Run bun run test:certificates:integration and bun scripts/verify-certificates-setup.ts. Neither populates real certificates or payments.
+
+
+## Stage 6 update
+
+test-complaints-integration.ts runs the explicit real-PostgreSQL HTTP suite in a uniquely named temporary local database/private file root, removed only by its owning runner. verify-complaints-setup.ts checks schema, server identity and counts read-only without printing secrets. Run bun run test:complaints:integration and bun scripts/verify-complaints-setup.ts.
+
+
+## Stage 7 update
+
+test-regulatory-integration.ts opts into real PostgreSQL Stage 7 HTTP testing in a uniquely named owned temporary database/private file root. verify-regulatory-setup.ts reads server identity, representative columns, table/constraint/trigger counts and business record totals without printing credentials. Run bun run test:regulatory:integration and bun scripts/verify-regulatory-setup.ts.
+
+
+## Stage 8 update
+
+test-support-integration.ts opts into isolated Stage 8 HTTP/database/private-outbox checks. verify-support-setup.ts reads schema/server/configuration/counts without secrets. process-notifications.ts is read-only unless --run is explicitly supplied; --limit=1..100 bounds a batch. No main-database send was executed. See [validation](../docs/stage-8-validation.md).
+
+## Stage 9 browser runner
+
+test-frontend-integration.ts owns an isolated PostgreSQL 19 UUID-named database, temporary private mail/files, Express listener and Next child. It launches frontend scripts/stage9-browser.mjs (headless installed Edge) against the real cookie proxy and cleans only its owned resources. Build prerequisites and port requirements are in [frontend integration](../../dpms-frontend/docs/live-integration.md). It never seeds main dpms_db or runs main message delivery.
+
+## Stage 10 acceptance tooling
+
+`bun run test:acceptance` runs backend TypeScript, baseline tests and all six isolated integration suites sequentially, saving private logs/results under `.local/stage10`. Its main-database connection is read-only and compares all public table row counts before/after. `bun run test:acceptance:performance` owns a separate temporary database for a 1,000-organization/50,000-registration synthetic SQL benchmark. `bun run test:acceptance:browser` adds original-screen failure, concurrency, keyboard, accessibility and educational-policy checks through the existing frontend harness. That harness launches `scripts/original-browser.mjs`; the retired replacement-UI runner is not used. Read [acceptance instructions and limits](../docs/stage-10-acceptance.md) and [university policy](../docs/university-project-policy.md). Each runner cleans only its owned database/private files. No main seed, real charge, SMS or external policy publication occurs.

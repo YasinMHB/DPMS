@@ -1,0 +1,13 @@
+{
+  "discoveredAt": "2026-01-02T10:00:00Z",
+  "incidentAt": null,
+  "affectedIndividuals": null,
+  "summary": "Fictional example: unexpected access to contact records was detected.",
+  "rootCause": null,
+  "dataCategories": [
+    "Contact details"
+  ],
+  "mitigationActions": "Access revoked and logs preserved for review",
+  "documentIds": []
+}
+

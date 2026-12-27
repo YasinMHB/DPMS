@@ -1,6 +1,6 @@
 # Validation report
 
-**Current checkpoint:** Stage 4 organization/registration APIs and the third workflow migration are implemented/applied on PostgreSQL 19 localhost:5433. See [Stage 4 validation](stage-4-validation.md) for current checks, counts, scanner limitations and next stage. Earlier entries below preserve the preceding database/auth checkpoints.
+**Current checkpoint:** Stage 8 finance/notifications/supporting APIs and all eight migrations are implemented/applied on PostgreSQL 19 localhost:5433. See [Stage 8 validation](stage-8-validation.md). Payments remain disabled, private outbox selected and SMS unconfigured. Earlier reports preserve previous checkpoints.
 
 **Latest implementation:** Stage 3 authentication/permissions and its session-proof migration are now implemented and applied locally. Access bootstrap contains 8 roles, 25 permissions and 80 grants with zero users. See [Stage 3 validation](stage-3-validation.md) for current test counts, commands, configuration and remaining owner setup. The checkpoint/history below describes the earlier database-only phase.
 
@@ -123,3 +123,15 @@ bun run dev
 ```
 
 If an existing database contains data, stop before initial deployment and plan a baseline; never reset it. After seeding, restore `SEED_DEMO_DATA=false`. Credentials, role policy, consent wording, tariffs, retention and legal deadlines remain subject to the documented decisions in [database-design.md](database-design.md).
+
+## Stage 9 validation checkpoint
+
+The live four-portal integration passed frontend typecheck/lint, 48 unit tests, an isolated production build and 74 counted real Edge/API checks. Backend typecheck/default tests and registration/complaint regression suites passed. Main PostgreSQL 19 business/configuration totals remain unchanged. See [Stage 9 evidence](stage-9-validation.md). Next is broader Stage 10 acceptance, followed by Stage 11 deployment.
+
+### Original-design correction
+
+The default frontend now preserves all 183 original screen files and shared CSS/Tailwind, connecting APIs beneath the existing screens. The restored UI passed 44 counted isolated browser/API checks, 48 unit tests, lint, TypeScript and production build. Earlier 74-check results refer to the retired replacement UI. See [current restoration evidence](stage-9-validation.md).
+
+## Stage 10 acceptance checkpoint
+
+The university-project technical acceptance run passed six workflow integration suites (850 assertions), backend TypeScript/20 baseline tests, frontend production build/lint/48 unit tests and 53 counted original-screen API/browser checks including nine additional acceptance scenarios. Six axe audits reported no violations; one native-select contrast item remains incomplete/manual. Keyboard modal entry, focus loop, Escape and return passed. A temporary SQL fixture with 1,000 organizations/50,000 historical registration rows passed three local 500 ms p95 smoke budgets (measured below 3 ms each). The original-design checker confirms 183 unchanged screen files and unchanged shared CSS/Tailwind. Main database row counts were unchanged across backend regression checks. See [full evidence and scope](stage-10-acceptance.md) and [adopted educational policy](university-project-policy.md). This is not production or government acceptance.

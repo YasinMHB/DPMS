@@ -21,3 +21,8 @@
 **Future integration:** SMS and object storage adapters need confirmed workflows/settings later. Production proxy trust and multi-process shared rate limiting must be configured as part of deployment.
 
 **How to modify:** Update validation, `.env.example`, the environment table in the root README and this guide together. Do not copy a real `.env` into source control. See [migration guide](../../docs/migration-guide.md) for password escaping and local setup.
+
+
+## Stage 5 update
+
+certificates-env.ts reads CERTIFICATE_PAYMENT_PROVIDERS as a production ledger-provider allowlist. An empty production list blocks issuance. Development still requires settled invoice/payment/attempt/receipt evidence. See [certificate policy](../../docs/certificates.md).

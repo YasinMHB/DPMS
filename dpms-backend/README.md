@@ -1,8 +1,8 @@
-# DPMS backend — authentication, organizations and registration
+# DPMS backend — workflows, finance and supporting APIs
 
-This is the Bun/Express backend for the Somali Data Protection Management System. The database foundation, Stage 3 authentication/server permissions and Stage 4 organization/registration workflows are implemented. The adjacent `../dpms-frontend` remains operational with mock services until Stage 9. Next is Stage 5: certificates and public verification.
+This is the Bun/Express backend for the Somali Data Protection Management System. The database foundation, Stage 3 authentication/server permissions and Stage 4 organization/registration, Stage 5 certificate, Stage 6 complaint/investigation, Stage 7 compliance/breach and Stage 8 finance/notification/supporting workflows are implemented locally. The adjacent `../dpms-frontend` now defaults to real API sessions and workflows through the Stage 9 same-origin proxy. See [frontend integration](docs/frontend-integration.md) and [validation](docs/stage-9-validation.md). The original design screens are the default UI, with real API adapters; only mock interactions require explicit development demo mode.
 
-**Local database status:** All three migrations, including Stage 4 draft/revision/document guards, are applied to **PostgreSQL 19.0 at localhost:5433**, database `dpms_db`, schema `public`. All 56 model tables plus `_prisma_migrations` remain, with 122 foreign keys and 17 protection triggers. Access configuration remains 8 roles/25 permissions/80 grants; no user/business demo seed was run. Start with [authentication/first-admin setup](docs/authentication.md), then [Stage 4 API guide](docs/organizations-registration.md) and [validation](docs/stage-4-validation.md). Local upload mode explicitly marks files unscanned; production requires configured ClamAV.
+**Local database status:** All eight migrations, including Stage 8 finance/publication/delivery guards, are applied to **PostgreSQL 19.0 at localhost:5433**, database `dpms_db`, schema `public`. All 62 model tables plus `_prisma_migrations` remain, with 146 foreign keys, 48 CHECK constraints and 48 protection triggers. Access configuration remains 8 roles/25 permissions/80 grants; no user/business demo seed was run. Start with [authentication/first-admin setup](docs/authentication.md), then [registration APIs](docs/organizations-registration.md), [certificates](docs/certificates.md), [complaints](docs/complaints.md) and [current validation](docs/stage-8-validation.md). Local upload mode explicitly marks files unscanned; production requires configured ClamAV.
 
 ## Recommended reading order
 
@@ -190,3 +190,28 @@ All three migrations are applied on PostgreSQL 19, localhost:5433. Schema/client
 ## Next development phase
 
 Next is Stage 5: certificate eligibility, issuance, renewals and public verification. Stage 4 approval does not issue a certificate or invoice. Subsequent stages cover complaints, compliance/breaches, finance/notifications and frontend integration. Real ClamAV, production storage/SMTP, final regulatory policy and deployment proxy/shared-rate-limit configuration remain explicit environment/policy work. Keep READMEs/contracts/tests synchronized.
+
+
+## Stage 5 update
+
+See [certificate APIs](docs/certificates.md), [module guide](src/modules/certificates/README.md) and [Stage 5 validation](docs/stage-5-validation.md). Production requires CERTIFICATE_PAYMENT_PROVIDERS. Payment-provider reconciliation and legal tariffs remain Stage 8; official signed PDFs await policy/credentials. No real certificate, invoice, payment or user was created. Run bun run test:certificates:integration and bun scripts/verify-certificates-setup.ts. Next is Stage 7.
+
+
+## Stage 6 update
+
+Read [complaint APIs](docs/complaints.md), [module guide](src/modules/complaints/README.md), [fictional intake example](docs/complaint-example.json) and [validation](docs/stage-6-validation.md). Stage 6 includes private intake, tracking, independent assigned officers, investigation evidence/notes, targeted requests/replies, consent-gated disclosure, decisions and closure. The migration adds seven category configuration rows and no real accounts/cases. Run bun run test:complaints:integration and bun scripts/verify-complaints-setup.ts. Next: Stage 7 compliance and breaches.
+
+
+## Stage 7 update
+
+Read [compliance/breach APIs](docs/compliance-breaches.md), [validation](docs/stage-7-validation.md), [compliance](src/modules/compliance/README.md), [breaches](src/modules/breaches/README.md) and [shared regulatory workflows](src/modules/regulatory/README.md). Questionnaire publication, all seven answer types, immutable revised attempts, corrective evidence history and breach assessment/follow-up/closure are implemented. Run bun run test:regulatory:integration and bun scripts/verify-regulatory-setup.ts. No real forms/filings/incidents were created. Current next stage: 8 finance/notifications/supporting APIs.
+
+
+## Stage 8 update
+
+Read [Stage 8 APIs](docs/finance-notifications-public.md), [validation](docs/stage-8-validation.md), [finance](src/modules/finance/README.md), [notifications](src/modules/notifications/README.md), [content](src/modules/content/README.md), [contact](src/modules/contact/README.md) and [reporting](src/modules/reporting/README.md). Payments stay disabled until provider/approved fees are confirmed; private workflow outbox is selected, SMTP ready and SMS disabled. No actual fees, payments or messages were created. Run bun run test:support:integration and bun scripts/verify-support-setup.ts. bun run notifications:process is read-only by default. Next: Stage 9.
+
+
+## Stage 10 university project acceptance
+
+Technical acceptance completed locally with all six backend integration suites (850 assertions), 53 counted original-screen browser/API checks and nine additional acceptance scenarios, six automated accessibility audits, keyboard-dialog checks, and a synthetic 50,000-registration query benchmark. All 183 original frontend screen files, shared CSS and Tailwind remain unchanged. The project owner adopted a documented educational policy based on DPA references and marked university assumptions. See [Stage 10 evidence and limitations](docs/stage-10-acceptance.md) and [project policy](docs/university-project-policy.md). No production deployment, real payment/SMS activation or main-data seed was performed. Next: Stage 11 planning.

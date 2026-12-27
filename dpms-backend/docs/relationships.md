@@ -43,6 +43,7 @@ erDiagram
     Organization ||--o{ Certificate : organization
     RegistrationApplication ||--o{ Certificate : application
     User ||--o{ Certificate : issuedBy
+    Certificate |o--o| Certificate : supersededBy
     Certificate ||--o{ CertificateStatusHistory : certificate
     User ||--o{ CertificateStatusHistory : actor
     User ||--o{ Complaint : citizen
@@ -78,6 +79,7 @@ erDiagram
     QuestionnaireVersion ||--o{ ComplianceSubmission : version
     User ||--o{ ComplianceSubmission : submittedBy
     User |o--o{ ComplianceSubmission : reviewer
+    ComplianceSubmission |o--o| ComplianceSubmission : previous
     ComplianceSubmission ||--o{ QuestionResponse : submission
     Question ||--o{ QuestionResponse : question
     ComplianceSubmission ||--o{ ComplianceReview : submission
@@ -86,6 +88,7 @@ erDiagram
     ComplianceReview ||--o{ CorrectiveAction : review
     User |o--o{ CorrectiveAction : assignedTo
     User ||--o{ CorrectiveAction : createdBy
+    User |o--o{ CorrectiveAction : reviewer
     ComplianceSubmission ||--o{ ComplianceStatusHistory : submission
     User ||--o{ ComplianceStatusHistory : actor
     Organization ||--o{ DataBreachReport : organization
@@ -113,6 +116,7 @@ erDiagram
     Organization ||--o{ Invoice : organization
     RegistrationApplication |o--o{ Invoice : application
     Certificate |o--o{ Invoice : certificate
+    FeeSchedule |o--o{ Invoice : feeSchedule
     Invoice ||--o{ InvoiceItem : invoice
     Invoice ||--o{ Payment : invoice
     User ||--o{ Payment : paidBy
@@ -122,21 +126,28 @@ erDiagram
     User |o--o{ PrivacyPolicy : publishedBy
 ```
 
-## Group 6: NewsArticle, ContactEnquiry, Notification, NotificationRecipient, CommunicationPreference, DeliveryRecord, Document, DocumentAttachment, AuditLog, ReferenceCounter
+## Group 6: NewsArticle, ContactEnquiry, Notification, NotificationRecipient, CommunicationPreference, DeliveryRecord, Document, DocumentAttachment, AuditLog, ReferenceCounter, CorrectiveActionEvent, FeeSchedule, PaymentProviderEvent, PaymentRefund, ContactEnquiryReply, DeliveryAttempt
 
 ```mermaid
 erDiagram
     User ||--o{ NewsArticle : author
     User |o--o{ ContactEnquiry : submittedBy
     User |o--o{ ContactEnquiry : assignedTo
+    Organization |o--o{ Notification : organization
     Notification ||--o{ NotificationRecipient : notification
     User ||--o{ NotificationRecipient : user
     User ||--o{ CommunicationPreference : user
-    NotificationRecipient ||--o{ DeliveryRecord : recipient
+    NotificationRecipient |o--o{ DeliveryRecord : recipient
+    ContactEnquiryReply |o--o{ DeliveryRecord : contactReply
     User ||--o{ Document : uploadedBy
     Organization |o--o{ Document : organization
     RegistrationApplication |o--o{ Document : application
+    Complaint |o--o{ Document : complaint
+    ComplianceSubmission |o--o{ Document : submission
+    DataBreachReport |o--o{ Document : breach
+    CorrectiveAction |o--o{ Document : correctiveAction
     Document ||--o{ DocumentAttachment : document
+    CorrectiveActionEvent |o--o{ DocumentAttachment : correctiveActionEvent
     RegistrationApplicationVersion |o--o{ DocumentAttachment : applicationVersion
     Complaint |o--o{ DocumentAttachment : complaint
     ComplaintResponse |o--o{ DocumentAttachment : complaintResponse
@@ -149,6 +160,15 @@ erDiagram
     InvestigationNote |o--o{ DocumentAttachment : investigationNote
     User |o--o{ AuditLog : actor
     Organization |o--o{ AuditLog : organization
+    CorrectiveAction ||--o{ CorrectiveActionEvent : action
+    User ||--o{ CorrectiveActionEvent : actor
+    User ||--o{ FeeSchedule : createdBy
+    Payment ||--o{ PaymentProviderEvent : payment
+    Payment ||--o{ PaymentRefund : payment
+    PaymentProviderEvent ||--o| PaymentRefund : event
+    ContactEnquiry ||--o{ ContactEnquiryReply : enquiry
+    User ||--o{ ContactEnquiryReply : author
+    DeliveryRecord ||--o{ DeliveryAttempt : delivery
 ```
 
 Certificates reference their approved application and organization; renewal applications reference the previous certificate. Each submitted registration form has its own immutable version. Questions and submissions point to a fixed questionnaire version, preserving historical meaning. A user's organization role is held by membership, separately from global staff roles. Files have explicit links instead of unverifiable polymorphic IDs. Notification/audit entity references are descriptive pointers only and are not authorization links.

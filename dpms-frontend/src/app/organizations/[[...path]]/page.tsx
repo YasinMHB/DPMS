@@ -1,3 +1,4 @@
+import { demoEnabled } from "@/lib/portal-mode";
 import { OrganizationPortalWelcome } from "@/features/organizations/screens/OrganizationPortalWelcome";
 import { OrganizationPortalWelcomePasswordRecovery } from "@/features/organizations/screens/OrganizationPortalWelcomePasswordRecovery";
 import { CreateOrganizationAccount } from "@/features/organizations/screens/CreateOrganizationAccount";
@@ -501,15 +502,20 @@ export default async function Page({
 }) {
   const [{ path = [] }, query] = await Promise.all([params, searchParams]);
   const route = path.length ? path.join("/") : "login";
-    if (route === "forgot-password") redirect("/forgot-password?portal=organization");
-  if (route === "reset-password") redirect("/reset-password?portal=organization");
+  if (route === "forgot-password")
+    redirect("/forgot-password?portal=organization");
+  if (route === "reset-password")
+    redirect("/reset-password?portal=organization");
+  const state =
+    !demoEnabled() && route.startsWith("payments/checkout")
+      ? undefined
+      : query.state;
   const screen =
-    screens.find(
-      (item) => item.route === route && item.state === query.state,
-    ) ?? screens.find((item) => item.route === route && item.state === null);
+    screens.find((item) => item.route === route && item.state === state) ??
+    screens.find((item) => item.route === route && item.state === null);
   if (!screen) notFound();
   return (
-    <OrganizationWorkspace screen={screen.folder} state={query.state}>
+    <OrganizationWorkspace screen={screen.folder} state={state}>
       <screen.Screen />
     </OrganizationWorkspace>
   );

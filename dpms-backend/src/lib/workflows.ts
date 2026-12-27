@@ -1,6 +1,7 @@
 import type { Prisma, PrismaClient } from "../generated/prisma/client";
 import type { Principal } from "../modules/access/access-service";
 import { AccessError } from "../modules/access/access-service";
+import type { NotificationType } from "../generated/prisma/enums";
 export type Tx = Prisma.TransactionClient;
 export type Db = PrismaClient | Tx;
 export const transaction = <T>(db: PrismaClient, fn: (tx: Tx) => Promise<T>) =>
@@ -31,6 +32,7 @@ export async function notifyOrganization(
   title: string,
   entityType: string,
   entityId: string,
+  type: NotificationType = "REGISTRATION",
 ) {
   const members = await tx.organizationMembership.findMany({
     where: {
@@ -42,7 +44,7 @@ export async function notifyOrganization(
   });
   if (!members.length) return;
   const notification = await tx.notification.create({
-    data: { type: "REGISTRATION", title, body: title, entityType, entityId },
+    data: { type, title, body: title, entityType, entityId, organizationId, externalAllowed: true },
   });
   await tx.notificationRecipient.createMany({
     data: members.map((m) => ({

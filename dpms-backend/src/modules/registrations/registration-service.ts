@@ -32,11 +32,13 @@ import {
   documentDto,
   type DocumentRuntime,
 } from "../documents/document-service";
+import { renewalParent } from "../certificates/certificate-policy";
+import { CertificateService } from "../certificates/certificate-service";
 
 export class RegistrationService {
   constructor(
     private db: PrismaClient,
-    private runtime: () => Pick<DocumentRuntime, "allowUnscanned">,
+    private runtime: () => DocumentRuntime,
   ) {}
   async create(actor: Principal, organizationId: string) {
     return transaction(this.db, async (tx) => {
@@ -160,9 +162,77 @@ export class RegistrationService {
       documents: documents.map(documentDto),
     };
   }
+  async fieldReview(actor: Principal, id: string, input?: unknown) {
+    requireGlobalPermission(actor, "registrations.review");
+    return transaction(this.db, async (tx) => {
+      const app = await readApplication(tx, actor, id);
+      await independentReviewer(tx, actor, app.organizationId);
+      const currentVersion = await tx.registrationApplicationVersion.findFirst({
+        where: { applicationId: id },
+        orderBy: { version: "desc" },
+        select: { id: true },
+      });
+      if (input !== undefined) {
+        const data = z
+          .object({
+            expectedRevision: z.number().int().min(0),
+            field: z.string().trim().min(1).max(150),
+            status: z.enum(["VERIFIED", "FLAGGED"]),
+            notes: z.string().trim().min(3).max(5000),
+          })
+          .strict()
+          .parse(input);
+        if (!["SUBMITTED", "UNDER_REVIEW"].includes(app.status))
+          throw new AccessError(409, "APPLICATION_NOT_UNDER_REVIEW");
+        if (app.revision !== data.expectedRevision)
+          throw new AccessError(409, "STALE_REVISION");
+        const version =
+          await tx.registrationApplicationVersion.findFirstOrThrow({
+            where: { applicationId: id },
+            orderBy: { version: "desc" },
+          });
+        await tx.registrationApplication.update({
+          where: { id },
+          data: { revision: { increment: 1 } },
+        });
+        await audit(
+          tx,
+          actor,
+          "registration.field_reviewed",
+          "RegistrationApplication",
+          id,
+          app.organizationId,
+          { ...data, versionId: version.id },
+        );
+      }
+      const events = await tx.auditLog.findMany({
+        where: {
+          entityType: "RegistrationApplication",
+          entityId: id,
+          action: "registration.field_reviewed",
+          changes: {
+            path: ["versionId"],
+            equals: currentVersion?.id ?? "no-submitted-version",
+          },
+        },
+        orderBy: [{ occurredAt: "desc" }, { id: "desc" }],
+        take: 500,
+      });
+      return {
+        reviews: events.map((event) => event.changes),
+        revision: (
+          await tx.registrationApplication.findUniqueOrThrow({ where: { id } })
+        ).revision,
+      };
+    });
+  }
   async save(actor: Principal, id: string, input: unknown) {
     const data = z
-      .object({ expectedRevision: revision, data: draftSchema })
+      .object({
+        expectedRevision: revision,
+        data: draftSchema,
+        replace: z.boolean().default(false),
+      })
       .strict()
       .parse(input);
     return transaction(this.db, async (tx) => {
@@ -179,7 +249,7 @@ export class RegistrationService {
       if (!editable(app.status))
         throw new AccessError(409, "APPLICATION_NOT_EDITABLE");
       const merged = draftSchema.parse({
-        ...draftSchema.parse(app.draft),
+        ...(data.replace ? {} : draftSchema.parse(app.draft)),
         ...data.data,
       });
       if (merged.documentIds) {
@@ -280,6 +350,11 @@ export class RegistrationService {
       if (app.revision !== expectedRevision)
         throw new AccessError(409, "STALE_REVISION");
       const form = submissionSchema.parse(app.draft);
+      if (app.kind === "RENEWAL") {
+        if (!app.renewalOfId)
+          throw new AccessError(409, "RENEWAL_PARENT_REQUIRED");
+        await renewalParent(tx, app.renewalOfId, app.organizationId);
+      }
       if (
         form.registrationNumber !==
         member.organization.registrationNumber?.toUpperCase()
@@ -336,12 +411,20 @@ export class RegistrationService {
           documentsComplete: false,
         },
       );
-      await tx.organization.update({
-        where: { id: app.organizationId },
-        data: { status: "PENDING_APPROVAL", revision: { increment: 1 } },
-      });
+      if (app.kind === "INITIAL")
+        await tx.organization.update({
+          where: { id: app.organizationId },
+          data: { status: "PENDING_APPROVAL", revision: { increment: 1 } },
+        });
       return tx.registrationApplication.findUniqueOrThrow({ where: { id } });
     });
+  }
+  async queueSummary(actor: Principal) {
+    requireGlobalPermission(actor, "registrations.review");
+    const groups = await this.db.registrationApplication.groupBy({
+      by: ["status"], where: { status: { not: "DRAFT" } }, _count: { _all: true },
+    });
+    return { counts: Object.fromEntries(groups.map(g => [g.status, g._count._all])), total: groups.reduce((n, g) => n + g._count._all, 0) };
   }
   async queue(actor: Principal, query: Record<string, unknown>) {
     requireGlobalPermission(actor, "registrations.review");
@@ -370,7 +453,8 @@ export class RegistrationService {
         reviewerId: true,
         revision: true,
         submittedAt: true,
-        organization: { select: { name: true, registrationNumber: true } },
+        organization: { select: { name: true, registrationNumber: true, type: true } },
+        reviewer: { select: { name: true } },
       },
       ...pageQuery(query),
       orderBy: { submittedAt: "desc" },
@@ -590,13 +674,18 @@ export class RegistrationService {
       })
       .strict()
       .parse(input);
-    return transaction(this.db, async (tx) => {
+    const result = await transaction(this.db, async (tx) => {
       const { app, version } = await this.reviewable(
         tx,
         actor,
         id,
         data.expectedRevision,
       );
+      if (data.decision === "APPROVED" && app.kind === "RENEWAL") {
+        if (!app.renewalOfId)
+          throw new AccessError(409, "RENEWAL_PARENT_REQUIRED");
+        await renewalParent(tx, app.renewalOfId, app.organizationId);
+      }
       const attachments = await tx.documentAttachment.findMany({
         where: { applicationVersionId: version.id },
         select: { documentId: true },
@@ -698,7 +787,7 @@ export class RegistrationService {
             phone: contactPhone,
           },
         });
-      } else
+      } else if (app.kind === "INITIAL")
         await tx.organization.update({
           where: { id: app.organizationId },
           data: {
@@ -715,5 +804,24 @@ export class RegistrationService {
       );
       return tx.registrationApplication.findUniqueOrThrow({ where: { id } });
     });
+    if (data.decision !== "APPROVED") return result;
+    if (!actor.permissions.includes("certificates.issue"))
+      return { ...result, issuance: { status: "PENDING", reason: "CERTIFICATE_ISSUER_REQUIRED" } };
+    const days = Number(process.env.CERTIFICATE_VALIDITY_DAYS ?? 365);
+    if (!Number.isInteger(days) || days < 1 || days > 3650)
+      return { ...result, issuance: { status: "PENDING", reason: "CERTIFICATE_VALIDITY_CONFIGURATION_REQUIRED" } };
+    try {
+      const issuance = await new CertificateService(this.db, this.runtime).issue(actor, id, {
+        expectedRevision: result.revision,
+        expiresAt: new Date(Date.now() + days * 86400000).toISOString(),
+        reason: "Issued following registration approval",
+      });
+      return { ...result, issuance: { status: "ISSUED", certificate: issuance.certificate } };
+    } catch (error) {
+      if (error instanceof AccessError)
+        return { ...result, issuance: { status: "PENDING", reason: error.message } };
+      console.error("Automatic certificate issuance failed", error);
+      return { ...result, issuance: { status: "PENDING", reason: "CERTIFICATE_ISSUANCE_FAILED" } };
+    }
   }
 }

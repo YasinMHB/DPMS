@@ -1,0 +1,443 @@
+.root {
+  min-height: 100vh;
+  background: #f3f6f9;
+  color: #172b42;
+  font-family: "Lato", sans-serif;
+  font-size: 15px;
+  line-height: 1.55;
+}
+.root * {
+  box-sizing: border-box;
+}
+.header {
+  background: #fff;
+  border-bottom: 1px solid #d8e0e8;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 28px;
+}
+.brand {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  color: #102a48;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.seal {
+  border: 2px solid #176a70;
+  border-radius: 50%;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  font-family: "Archivo", sans-serif;
+  color: #176a70;
+  font-size: 12px;
+}
+.header small {
+  display: block;
+  color: #53677c;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.layout {
+  display: grid;
+  grid-template-columns: 238px minmax(0, 1fr);
+  max-width: 1600px;
+  margin: auto;
+  min-height: calc(100vh - 82px);
+}
+.nav {
+  padding: 26px 18px;
+  border-right: 1px solid #d8e0e8;
+  background: #fff;
+}
+.nav a {
+  display: block;
+  text-decoration: none;
+  padding: 10px 14px;
+  border-radius: 6px;
+  margin-bottom: 4px;
+  color: #314b63;
+}
+.nav a:hover {
+  background: #edf5f5;
+}
+.nav a[aria-current="page"] {
+  background: #e0efed;
+  color: #095958;
+  font-weight: 700;
+}
+.main {
+  padding: 30px 36px;
+  min-width: 0;
+}
+.main h1,
+.publicMain h1 {
+  font-family: "Radio Canada Big", "Archivo", sans-serif;
+  font-size: 28px;
+  line-height: 1.25;
+  font-weight: 650;
+  margin: 0 0 8px;
+  color: #102a48;
+}
+.main h2,
+.panel h2 {
+  font-family: "Archivo", sans-serif;
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0 0 16px;
+  color: #102a48;
+}
+.main h3 {
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.lead {
+  color: #53677c;
+  margin: 0 0 24px;
+  max-width: 850px;
+}
+.panel {
+  background: #fff;
+  border: 1px solid #d8e0e8;
+  border-radius: 10px;
+  padding: 24px;
+  margin: 18px 0;
+  box-shadow: 0 1px 2px #122b4205;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 600;
+  min-width: 0;
+}
+.field small {
+  font-weight: 400;
+  color: #596f83;
+}
+.field input:not([type="checkbox"]):not([type="radio"]),
+.field select,
+.field textarea,
+.select {
+  width: 100%;
+  border: 1px solid #b9c8d5;
+  border-radius: 5px;
+  padding: 10px 12px;
+  background: #fff;
+  color: #172b42;
+  font: inherit;
+  font-weight: 400;
+}
+.field textarea {
+  min-height: 116px;
+  resize: vertical;
+}
+.field input:focus-visible,
+.field select:focus-visible,
+.field textarea:focus-visible,
+.button:focus-visible,
+.nav a:focus-visible {
+  outline: 3px solid #35938d;
+  outline-offset: 2px;
+}
+.field [aria-invalid="true"] {
+  border-color: #a63235;
+}
+.wide {
+  grid-column: 1/-1;
+}
+.checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-weight: 400;
+}
+.checkbox input {
+  margin-top: 5px;
+  accent-color: #116d68;
+}
+.actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 20px;
+}
+.button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  background: #116a66;
+  border: 1px solid #116a66;
+  color: #fff;
+  border-radius: 5px;
+  padding: 10px 17px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  min-height: 42px;
+}
+.secondary {
+  background: #fff;
+  color: #1a4b5b;
+  border-color: #afbfcc;
+}
+.danger {
+  background: #a33238;
+  border-color: #a33238;
+}
+.button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.alert {
+  border: 1px solid #e9babb;
+  background: #fff2f2;
+  border-radius: 6px;
+  padding: 14px 18px;
+  color: #87262c;
+  margin: 16px 0;
+}
+.notice {
+  border: 1px solid #b6d8d4;
+  background: #eef8f6;
+  border-radius: 6px;
+  padding: 14px 18px;
+  color: #174f4c;
+  margin: 16px 0;
+}
+.muted {
+  color: #607487;
+}
+.tableWrap {
+  overflow: auto;
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.table th {
+  text-align: left;
+  background: #f4f7fa;
+  color: #496074;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  padding: 12px;
+  border-bottom: 1px solid #d8e0e8;
+  white-space: nowrap;
+}
+.table td {
+  padding: 14px 12px;
+  border-bottom: 1px solid #e6ecf1;
+  vertical-align: top;
+}
+.table a {
+  color: #0b6e6a;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.badge {
+  display: inline-block;
+  background: #edf2f6;
+  color: #344f65;
+  border-radius: 20px;
+  padding: 3px 10px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.detail {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.detail dt {
+  font-size: 12px;
+  color: #607487;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.detail dd {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.empty {
+  text-align: center;
+  padding: 35px 20px;
+  color: #607487;
+}
+.toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 20px 0;
+}
+.loading {
+  padding: 28px;
+  background: #fff;
+  border: 1px solid #d8e0e8;
+  border-radius: 8px;
+  color: #52687c;
+}
+.publicMain {
+  max-width: 1100px;
+  margin: auto;
+  padding: 44px 24px;
+}
+.publicNav {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+.publicNav a {
+  color: #24465b;
+  text-decoration: none;
+}
+.hero {
+  padding: 55px 0;
+  max-width: 780px;
+}
+.hero h1 {
+  font-family: "Radio Canada Big", sans-serif;
+  font-size: clamp(32px, 4.5vw, 52px);
+  line-height: 1.12;
+  font-weight: 650;
+  color: #102a48;
+  margin-bottom: 20px;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+.secret {
+  font-family: "PT Mono", monospace;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  padding: 16px;
+  background: #f1f6f8;
+  border: 1px solid #cbd8e1;
+  border-radius: 6px;
+}
+.footer {
+  padding: 26px;
+  text-align: center;
+  border-top: 1px solid #d8e0e8;
+  color: #607487;
+  font-size: 13px;
+}
+.stepNav {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 18px 0;
+}
+.stepNav a {
+  padding: 7px 12px;
+  border: 1px solid #bdccd7;
+  border-radius: 5px;
+  color: #35586b;
+  font-size: 13px;
+  text-decoration: none;
+}
+.stepNav a[aria-current="step"] {
+  background: #e0efed;
+  border-color: #176f69;
+  color: #075953;
+}
+.statusList {
+  display: grid;
+  gap: 12px;
+}
+.statusList article {
+  padding: 16px;
+  border-left: 3px solid #bdd1dc;
+  background: #f8fafb;
+}
+.auth {
+  max-width: 500px;
+  margin: 45px auto;
+}
+.srOnly {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.link {
+  color: #0c6965;
+  text-decoration: underline;
+}
+.toast {
+  background: #e7f5ee;
+  color: #1c6044;
+  border: 1px solid #a7cfbb;
+  padding: 12px 16px;
+  border-radius: 6px;
+  margin: 16px 0;
+}
+@media (max-width: 850px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+  .nav {
+    border-right: 0;
+    border-bottom: 1px solid #d8e0e8;
+    display: flex;
+    gap: 6px;
+    overflow: auto;
+    padding: 12px;
+    white-space: nowrap;
+  }
+  .nav a {
+    margin: 0;
+    padding: 8px 12px;
+  }
+  .main {
+    padding: 24px 18px;
+  }
+  .header {
+    padding: 14px 18px;
+    flex-wrap: wrap;
+  }
+  .cards {
+    grid-template-columns: 1fr;
+  }
+  .publicNav {
+    gap: 12px;
+  }
+}
+@media (max-width: 560px) {
+  .grid,
+  .detail {
+    grid-template-columns: 1fr;
+  }
+  .panel {
+    padding: 18px;
+  }
+  .header small {
+    font-size: 10px;
+  }
+  .main h1,
+  .publicMain h1 {
+    font-size: 24px;
+  }
+}
